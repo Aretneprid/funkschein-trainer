@@ -2416,8 +2416,11 @@ export default function App() {
       if (np[1] === "ablauf") {
         setProc2(np[2]);
         setPs2(0);
+        ps2Ref.current = 0;
         setPw2("");
-        setR2(np[2] === "vs" ? { ...R20, on: false } : R20);
+        const start: R2 = np[2] === "vs" ? { ...R20, on: false } : R20;
+        r2Ref.current = start;
+        setR2(start);
       } else startScn(np[2]);
     }
   };
@@ -5762,6 +5765,12 @@ export default function App() {
   const [showMenuRef, setShowMenuRef] = useState<boolean>(false);
   const knobDrag = useRef<{ a: number; last: number; moved: boolean; t0: number } | null>(null);
   const holdRef = useRef<{ k: string; t0: number }>({ k: "", t0: 0 });
+  const r2Ref = useRef<R2>(R20);
+  const ps2Ref = useRef<number>(0);
+  const holdArmed = useRef<boolean>(false);
+  const holdTimer = useRef<number>(0);
+  r2Ref.current = r2;
+  ps2Ref.current = ps2;
   const sqlRef = useRef<any>(null);
   const saidRef = useRef<string>("");
   const recRef = useRef<any>(null);
@@ -5977,7 +5986,7 @@ export default function App() {
     const ubi = (forCert || certC) === "UBI";
     const common = [
       { id: "vs", title: "Einschalten, Lautstärke & Squelch (S. 12–13)", steps: [
-        { say: "Gerät ist aus. [VOL/SQL•PWR] 1 Sek. drücken zum Einschalten (hier: Taste PWR).", ok: (s: R2) => s.on && s.key === "pwr" },
+        { say: "Gerät ist aus. Den [VOL/SQL•PWR]-Regler 1 Sekunde gedrückt halten, bis das Gerät einschaltet (kein separater PWR-Taster – der Regler ist die Ein/Aus-Taste).", ok: (s: R2) => s.on && s.key === "pwr" },
         { say: "Auf den [VOL/SQL]-Regler drücken, bis das Squelch-Fenster (SQL) erscheint.", ok: (s: R2) => s.knob === 1 },
         { say: "Regler drehen: Squelch erst öffnen (ganz zurück auf OPEN) …", ok: (s: R2) => s.sql === 0 },
         { say: "… dann so weit hochdrehen, bis das Rauschen gerade verschwindet (z. B. Stufe 2).", ok: (s: R2) => s.sql >= 2 },
@@ -6122,14 +6131,38 @@ export default function App() {
   const press2 = (k: string) => {
     beep(k === "distress" ? 1200 : 900, 60);
     if (k === "ptt") noise(250);
-    const n = reduceX(r2, k);
+    const n = reduceX(r2Ref.current, k);
+    r2Ref.current = n;
     setR2(n);
     const pr = PROCS2().find((p: { id: string }) => p.id === proc2);
     if (pr) {
-      const st = pr.steps[ps2];
-      if (st && st.ok(n)) { setPw2(""); setPs2(ps2 + 1); }
+      const stepI = ps2Ref.current;
+      const st = pr.steps[stepI];
+      if (st && st.ok(n)) { setPw2(""); ps2Ref.current = stepI + 1; setPs2(stepI + 1); }
       else if (st) setPw2("Noch nicht – lies den Schritt und versuche eine andere Taste.");
     }
+  };
+
+  const clearHoldTimer = () => {
+    if (holdTimer.current) { window.clearTimeout(holdTimer.current); holdTimer.current = 0; }
+  };
+  const startHoldTimer = (code: string) => {
+    clearHoldTimer();
+    holdArmed.current = false;
+    const need = code === "distress" ? 3000 : code === "pwr" ? 1000 : 0;
+    if (!need) return;
+    holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = 0;
+      const k = holdRef.current.k;
+      if (!k || holdArmed.current) return;
+      if (k === "pwr") {
+        const moved = !!(knobDrag.current && knobDrag.current.moved);
+        if (!r2Ref.current.on || !moved) { holdArmed.current = true; press2("pwr"); }
+      } else if (k === "distress" && r2Ref.current.flap) {
+        holdArmed.current = true;
+        press2("distress");
+      }
+    }, need);
   };
 
   const startTx = () => {
@@ -6168,6 +6201,22 @@ export default function App() {
     const lcdDim = !lcdOn ? "#0c1a10" : "#5aaa58";
     const frac = holdFrac();
     const info = helpOn ? (KEYINFO[holdK === "pwr" ? "pwr" : holdK === "k16" ? "k16" : (r2.key || holdK)] || KEYINFO[r2.key] || "") : "";
+    const endHold = () => {
+      clearHoldTimer();
+      setHoldK("");
+      holdRef.current = { k: "", t0: 0 };
+    };
+    const finishPwr = (dt: number, cancelled: boolean) => {
+      const moved = !!(knobDrag.current && knobDrag.current.moved);
+      const off = !r2Ref.current.on;
+      if (!holdArmed.current) {
+        if (dt >= 1000 && (off || !moved)) { holdArmed.current = true; press2("pwr"); }
+        else if (off) setPw2("Noch zu kurz – den [VOL/SQL•PWR]-Regler 1 Sekunde gedrückt halten.");
+        else if (!moved && !cancelled) press2("push");
+      }
+      holdArmed.current = false;
+      knobDrag.current = null;
+    };
     const bind = (code: string, kind: "tap" | "hold16" | "holdPwr" | "holdDistress" | "ptt" | "flap") => ({
       onPointerDown: (e: any) => {
         e.preventDefault();
@@ -6179,31 +6228,41 @@ export default function App() {
         if (kind === "tap") press2(code);
         if (kind === "flap") press2("flap");
         if (kind === "ptt") startTx();
-        if (kind === "holdPwr") knobDrag.current = { a: 0, last: 0, moved: false, t0: Date.now() };
+        if (kind === "holdPwr") {
+          knobDrag.current = { a: 0, last: 0, moved: false, t0: Date.now() };
+          startHoldTimer("pwr");
+        }
+        if (kind === "holdDistress") startHoldTimer("distress");
       },
       onPointerUp: (e: any) => {
         e.preventDefault();
         const dt = Date.now() - holdRef.current.t0;
         if (kind === "holdDistress") {
-          if (r2.flap && dt >= 3000) press2("distress");
+          if (!holdArmed.current && r2Ref.current.flap && dt >= 3000) press2("distress");
+          holdArmed.current = false;
         } else if (kind === "holdPwr") {
-          const moved = !!(knobDrag.current && knobDrag.current.moved);
-          if (!moved && dt >= 1000) press2("pwr");
-          else if (!moved) press2("push");
-          knobDrag.current = null;
+          finishPwr(dt, false);
         } else if (kind === "hold16") {
           if (dt >= 1000) press2("k16l");
           else press2("k16");
         } else if (kind === "ptt") {
           stopTx();
         }
-        setHoldK("");
-        holdRef.current = { k: "", t0: 0 };
+        endHold();
       },
       onPointerCancel: () => {
-        if (kind === "ptt" && r2.tx) stopTx();
-        setHoldK("");
-        holdRef.current = { k: "", t0: 0 };
+        const dt = Date.now() - holdRef.current.t0;
+        if (kind === "ptt" && r2Ref.current.tx) stopTx();
+        if (kind === "holdDistress") {
+          if (!holdArmed.current && r2Ref.current.flap && dt >= 3000) press2("distress");
+          holdArmed.current = false;
+        } else if (kind === "holdPwr") {
+          finishPwr(dt, true);
+        } else if (kind === "hold16") {
+          if (dt >= 1000) press2("k16l");
+          else press2("k16");
+        }
+        endHold();
         knobDrag.current = null;
       },
       style: { cursor: "pointer", touchAction: "none" as const },
@@ -6228,11 +6287,14 @@ export default function App() {
           knobDrag.current = { a: 0, last: 0, moved: false, t0: Date.now() };
         }
         holdRef.current = { k: "pwr", t0: Date.now() };
+        holdArmed.current = false;
         setHoldK("pwr");
         setHoldNow(Date.now());
+        startHoldTimer("pwr");
       },
       onPointerMove: (e: any) => {
         if (!knobDrag.current) return;
+        if (!r2Ref.current.on) return;
         const svg = (e.currentTarget as SVGElement).ownerSVGElement;
         if (!svg) return;
         const pt = svg.createSVGPoint();
@@ -6253,6 +6315,7 @@ export default function App() {
         }
       },
       onWheel: (e: any) => {
+        if (!r2Ref.current.on) return;
         press2(e.deltaY < 0 ? "kup" : "kdn");
       },
     };
@@ -6263,8 +6326,10 @@ export default function App() {
     };
     const keyCap = (id: string, x: number, y: number, w: number, h: number, label: string, kind: "tap" | "hold16" | "holdDistress" | "flap", fill: string, fg: string, fs?: number): ReactNode => {
       const down = holdK === id || r2.key === id || r2.key === "sk:" + id;
+      const pad = 3;
       return (
-        <g key={id + String(x)} {...bind(id, kind)}>
+        <g key={id + String(x)} data-hit={id} {...bind(id, kind)}>
+          <rect x={x - pad} y={y - pad} width={w + pad * 2} height={h + pad * 2} rx={6} fill="transparent" />
           <rect x={x} y={y} width={w} height={h} rx={Math.min(6, h / 3)} fill={down ? "#4a5560" : fill} stroke="#0d0f12" strokeWidth={1.2} />
           <rect x={x + 1} y={y + 1} width={w - 2} height={Math.max(2, h * 0.28)} rx={3} fill="rgba(255,255,255,0.11)" />
           <text x={x + w / 2} y={y + h / 2 + (fs || 7) / 2.4} textAnchor="middle" fontSize={fs || 7.2} fontFamily={fam} fontWeight={700} fill={fg}>{label}</text>
@@ -6272,7 +6337,7 @@ export default function App() {
       );
     };
     const radio = (
-      <svg viewBox="0 0 460 250" width="100%" height="100%" style={{ display: "block", maxHeight: "100%", userSelect: "none" }} role="img" aria-label="Icom IC-M423 Frontplatte">
+      <svg viewBox="0 0 460 250" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style={{ display: "block", width: "100%", height: "100%", maxHeight: "100%", userSelect: "none", touchAction: "none", WebkitUserSelect: "none" }} role="img" aria-label="Icom IC-M423 Frontplatte">
         <defs>
           <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#3a3f48" />
@@ -6326,17 +6391,27 @@ export default function App() {
             )}
           </g>
         ) : <text x={210} y={86} textAnchor="middle" fontSize={14} fontFamily={fam} fill="#1a2a1c">OFF</text>}
-        {sl.map((lab: string, i: number) => (
-          <text key={"sl" + i} x={128 + i * 54} y={136} textAnchor="middle" fontSize={10} fontFamily={fam} fontWeight={700} fill="#d0d5dc">{lab || ""}</text>
-        ))}
-        {[0, 1, 2, 3].map((i: number) => keyCap("s" + (i + 1), 110 + i * 54, 142, 36, 16, "●", "tap", "#2b3038", "#d8dde4", 8))}
+        {[0, 1, 2, 3].map((i: number) => {
+          const lab = sl[i] || "";
+          const id = "s" + (i + 1);
+          const x = 104 + i * 54;
+          const down = holdK === id || r2.key === "sk:" + lab;
+          return (
+            <g key={id} data-hit={id} {...bind(id, "tap")}>
+              <rect x={x} y={120} width={48} height={42} rx={6} fill={down ? "rgba(80,90,100,0.35)" : "transparent"} />
+              <text x={x + 24} y={134} textAnchor="middle" fontSize={9.5} fontFamily={fam} fontWeight={700} fill="#d0d5dc">{lab}</text>
+              {lab ? <rect x={x + 6} y={140} width={36} height={16} rx={5} fill={down ? "#4a5560" : "#2b3038"} stroke="#0d0f12" strokeWidth={1.2} /> : null}
+              {lab ? <text x={x + 24} y={152} textAnchor="middle" fontSize={8} fontFamily={fam} fill="#d8dde4">●</text> : null}
+            </g>
+          );
+        })}
         {/* DISTRESS sits under the spring cap; cap is painted last so it receives the click when closed */}
-        <g {...bind("distress", "holdDistress")} style={{ pointerEvents: r2.flap ? "auto" : "none" }}>
+        <g data-hit="distress" {...bind("distress", "holdDistress")} style={{ pointerEvents: r2.flap ? "auto" : "none" }}>
           <rect x={338} y={40} width={52} height={28} rx={5} fill="#c62828" stroke="#3a0a0a" strokeWidth={1.3} />
           <text x={364} y={57} textAnchor="middle" fontSize={6.2} fontFamily={fam} fontWeight={800} fill="#ffe8e0">DISTRESS</text>
           {ring(364, 54, 22, holdK === "distress" && r2.flap)}
         </g>
-        <g {...bind("flap", "flap")}>
+        <g data-hit="flap" {...bind("flap", "flap")}>
           {!r2.flap ? (
             <>
               <rect x={336} y={34} width={56} height={36} rx={5} fill="#c9a227" stroke="#5a4308" strokeWidth={1.4} />
@@ -6357,11 +6432,12 @@ export default function App() {
         {keyCap("dn", 398, 84, 48, 20, "∨  CH", "tap", "#323842", "#e8edf4", 8)}
         {keyCap("clear", 338, 96, 52, 20, "CLEAR", "tap", "#323842", "#e8edf4", 7.5)}
         {keyCap("menu", 394, 108, 52, 20, "MENU", "tap", "#323842", "#e8edf4", 8)}
-        {keyCap("k16", 338, 142, 52, 22, "16/C", "hold16", "#1e3a5f", "#e8f0ff", 8.5)}
-        {ring(364, 153, 18, holdK === "k16")}
-        {/* VOL/SQL/PWR knob */}
-        <g {...knobPtr}>
-          <circle cx={390} cy={174} r={32} fill="url(#knobG)" stroke="#0a0c0e" strokeWidth={2} />
+        {keyCap("k16", 250, 168, 56, 26, "16/C", "hold16", "#1e3a5f", "#e8f0ff", 9)}
+        {ring(278, 181, 18, holdK === "k16")}
+        {/* VOL/SQL/PWR knob – also the power switch (1 s hold). Labels live in the same hit group. */}
+        <g data-hit="pwr" {...knobPtr} aria-label="VOL/SQL PWR, 1 Sekunde halten zum Ein- und Ausschalten">
+          <circle cx={390} cy={174} r={40} fill="transparent" />
+          <circle cx={390} cy={174} r={32} fill="url(#knobG)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 2 : 2.4} />
           {Array.from({ length: 16 }).map((_: unknown, i: number) => {
             const a = (i / 16) * Math.PI * 2;
             return <line key={"t" + i} x1={390 + Math.cos(a) * 24} y1={174 + Math.sin(a) * 24} x2={390 + Math.cos(a) * 28} y2={174 + Math.sin(a) * 28} stroke="#9aa1aa" strokeWidth={1.3} />;
@@ -6369,9 +6445,9 @@ export default function App() {
           <circle cx={390} cy={174} r={14} fill="#1c1f24" stroke="#8a9098" />
           <line x1={390} y1={174} x2={390} y2={152} stroke="#e8edf4" strokeWidth={2.4} strokeLinecap="round" />
           {ring(390, 174, 30, holdK === "pwr")}
+          <text x={390} y={218} textAnchor="middle" fontSize={6.5} fontFamily={fam} fill="#9aa3b0">VOL / SQL · PWR</text>
+          <text x={390} y={228} textAnchor="middle" fontSize={5.8} fontFamily={fam} fill={!r2.on || holdK === "pwr" ? "#ffd24a" : "#6b7380"}>{!r2.on ? "1 s halten = Ein" : (r2.knob === 0 ? "VOL" : r2.knob === 1 ? "SQL" : "CHAN") + " · drehen / drücken / 1 s Aus"}</text>
         </g>
-        <text x={390} y={218} textAnchor="middle" fontSize={6.5} fontFamily={fam} fill="#9aa3b0">VOL / SQL · PWR</text>
-        <text x={390} y={228} textAnchor="middle" fontSize={5.8} fontFamily={fam} fill="#6b7380">{r2.knob === 0 ? "VOL" : r2.knob === 1 ? "SQL" : "CHAN"} · drehen / drücken / 1 s Ein-Aus</text>
         {holdK === "distress" && r2.flap ? <text x={230} y={24} textAnchor="middle" fontSize={8} fontFamily={fam} fill="#ffb070">{frac >= 1 ? "SENDEN" : "halten… " + Math.ceil(3 - frac * 3) + " s"}</text> : null}
       </svg>
     );
@@ -6390,7 +6466,7 @@ export default function App() {
           Array.from({ length: 4 }).map((__: unknown, c: number) => <circle key={"s" + r + c} cx={61 + c * 9} cy={28 + r * 6} r={1.2} fill="#0a0b0d" />),
         )}
         <text x={75} y={68} textAnchor="middle" fontSize={6} fontFamily={fam} fill="#9aa3b0">SPEAKER MIC</text>
-        <g {...bind("ptt", "ptt")}>
+        <g data-hit="ptt" {...bind("ptt", "ptt")}>
           <rect x={18} y={86} width={22} height={78} rx={8} fill={r2.tx ? "#c62828" : "#1e3a5f"} stroke="#0a0c0e" strokeWidth={1.4} />
           <text x={29} y={122} textAnchor="middle" fontSize={7} fontFamily={fam} fontWeight={800} fill="#fff" transform="rotate(-90 29 122)">PTT</text>
         </g>
@@ -6407,7 +6483,7 @@ export default function App() {
     const hsH = (
       <svg viewBox="0 0 360 92" width="100%" height="100%" style={{ display: "block", maxHeight: "100%", userSelect: "none" }} role="img" aria-label="Lautsprechermikrofon IC-M423 (abgelegt)">
         <rect x={4} y={8} width={352} height={76} rx={16} fill="#2e333b" stroke="#0a0c0e" strokeWidth={2} />
-        <g {...bind("ptt", "ptt")}>
+        <g data-hit="ptt" {...bind("ptt", "ptt")}>
           <rect x={14} y={18} width={70} height={56} rx={10} fill={r2.tx ? "#c62828" : "#1e3a5f"} stroke="#0a0c0e" strokeWidth={1.3} />
           <text x={49} y={51} textAnchor="middle" fontSize={16} fontFamily={fam} fontWeight={800} fill="#fff">{r2.tx ? "● TX" : "PTT"}</text>
         </g>
@@ -6427,8 +6503,8 @@ export default function App() {
     return (
       <div style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <div style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: rigWide ? "row" : "column", alignItems: "stretch", gap: 6, overflow: "hidden" }}>
-          <div style={{ flex: "1 1 auto", minWidth: 0, minHeight: 0, display: "flex" }}>{radio}</div>
-          <div style={{ flex: rigWide ? "0 0 132px" : "0 0 86px", minWidth: rigWide ? 96 : 0, minHeight: 0, display: "flex" }}>{rigWide ? hs : hsH}</div>
+          <div style={{ flex: "1 1 auto", minWidth: 0, minHeight: 0, display: "flex", touchAction: "none" }}>{radio}</div>
+          <div style={{ flex: rigWide ? "0 0 132px" : "0 0 86px", minWidth: rigWide ? 96 : 0, minHeight: 0, display: "flex", touchAction: "none" }}>{rigWide ? hs : hsH}</div>
         </div>
         {r2.tx || said ? (
           <div style={{ flex: "0 0 auto", display: "flex", gap: 8, alignItems: "center", padding: "4px 8px", borderRadius: 8, background: r2.tx ? "rgba(198,40,40,0.15)" : t.fill.accentSubtle }}>
@@ -6436,7 +6512,7 @@ export default function App() {
             <span style={{ ...txt("body2", t.text.primary), fontFamily: t.font.mono, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{said || "…"}</span>
           </div>
         ) : null}
-        {info && helpOn ? <span style={{ ...txt("label", t.text.secondary), flex: "0 0 auto", lineHeight: 1.3 }}>{info}</span> : (helpOn || (opts && opts.compact) ? <span style={{ ...txt("label", t.text.secondary), flex: "0 0 auto", lineHeight: 1.3 }}>{opts && opts.compact ? "Halten: 16/C 1 s, DISTRESS 3 s. Drehen am Kanalregler. PTT halten = senden." : "Taste halten: 1 s [16/C] Anrufkanal, 1 s Regler Ein/Aus, 3 s [DISTRESS]. Regler drehen oder Mausrad. PTT halten = senden."}</span> : null)}
+        {info && helpOn ? <span style={{ ...txt("label", t.text.secondary), flex: "0 0 auto", lineHeight: 1.3 }}>{info}</span> : (helpOn || (opts && opts.compact) ? <span style={{ ...txt("label", t.text.secondary), flex: "0 0 auto", lineHeight: 1.3 }}>{opts && opts.compact ? "Regler 1 s halten = Ein/Aus. 16/C 1 s = Anrufkanal. DISTRESS 3 s. Regler drehen oder drücken. PTT halten = senden." : "Taste halten: 1 s am [VOL/SQL•PWR]-Regler Ein/Aus, 1 s [16/C] Anrufkanal, 3 s [DISTRESS]. Regler drehen oder Mausrad. PTT halten = senden."}</span> : null)}
       </div>
     );
   };
@@ -6472,7 +6548,8 @@ export default function App() {
               <span style={txt("body2", t.text.primary)}>{done ? "Ablauf komplett. Wiederholen festigt die Griffe." : p.steps[ps2].say}</span>
               {pw2 ? <span style={txt("label", t.text.danger)}>{pw2}</span> : null}
               <div style={rowWrap}>
-                {done ? <Button label="Nochmal" variant="primary" onClick={() => { setPs2(0); setR2(p.id === "vs" ? { ...R20, on: false } : R20); }} /> : null}
+                {done ? <Button label="Nochmal" variant="primary" onClick={() => { setPs2(0); ps2Ref.current = 0; setR2(p.id === "vs" ? { ...R20, on: false } : R20); }} /> : null}
+                {!done && p.steps[ps2] && p.steps[ps2].ok(r2) ? <Button label="Weiter" variant="primary" onClick={() => { setPw2(""); ps2Ref.current = ps2 + 1; setPs2(ps2 + 1); }} /> : null}
                 {r2.scr === "iwait" ? <Button label="Gegenstelle bestätigt" onClick={() => press2("ack")} /> : null}
               </div>
             </>,

@@ -32,7 +32,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         skipWaiting: true,
         clientsClaim: true,
-        cacheId: "funkschein-trainer-v3",
+        cacheId: "funkschein-trainer-v4",
       },
     }),
   ],
