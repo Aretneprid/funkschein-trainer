@@ -6746,6 +6746,9 @@ export default function App() {
     const phoneBottom = (
       <svg data-face="bottom" viewBox={"0 0 " + VW + " " + PH} width="100%" onContextMenu={(e: any) => e.preventDefault()} onDragStart={(e: any) => e.preventDefault()} style={phoneSvgStyle} role="img" aria-label="Icom IC-M423: Tasten und Regler">
         {housing("pbB", PH, false)}
+        <defs>
+          <radialGradient id="pkG" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stopColor="#6a6e76" /><stop offset="0.55" stopColor="#2c2f35" /><stop offset="1" stopColor="#111317" /></radialGradient>
+        </defs>
         {r2.flap ? (
           <>
             {phoneKey("distress", 10, 8, 106, 46, "DISTRESS", "holdDistress", { fill: "#c62828", fg: "#ffe8e0", fs: 11.5, sub: holdK === "distress" && frac > 0 ? "halten… " + Math.max(0, Math.ceil(3 - frac * 3)) + " s" : "3 s halten" })}
@@ -6772,7 +6775,7 @@ export default function App() {
         {/* VOL/SQL·PWR knob: also the power switch (1 s hold). The pill under it is silk-screen, part of the group. */}
         <g data-hit="pwr" {...knobPtr} aria-label="VOL/SQL PWR, 1 Sekunde halten zum Ein- und Ausschalten" ref={(el: SVGGElement | null) => { if (el && !(el as any).__ftWheel) { (el as any).__ftWheel = true; el.addEventListener("wheel", (ev: WheelEvent) => { ev.preventDefault(); if (r2Ref.current.on) press2Ref.current(ev.deltaY < 0 ? "kup" : "kdn"); }, { passive: false }); } }}>
           <circle cx={245} cy={72} r={50} fill="transparent" />
-          <circle data-knob="1" cx={245} cy={72} r={38} fill="url(#knobG)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 2.2 : 3} />
+          <circle data-knob="1" cx={245} cy={72} r={38} fill="url(#pkG)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 2.2 : 3} />
           {Array.from({ length: 20 }).map((_: unknown, i: number) => {
             const a2 = (i / 20) * Math.PI * 2;
             return <line key={"pt" + i} x1={245 + Math.cos(a2) * 29} y1={72 + Math.sin(a2) * 29} x2={245 + Math.cos(a2) * 34} y2={72 + Math.sin(a2) * 34} stroke="#9aa1aa" strokeWidth={1.4} />;
