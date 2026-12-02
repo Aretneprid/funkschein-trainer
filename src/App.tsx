@@ -6813,8 +6813,8 @@ export default function App() {
     );
     const phoneBody = (
       <div style={{ display: "flex", flexDirection: "column", gap: 0, padding: "0 2px 4px" }}>
-        <div style={{ position: "sticky", top: 0, zIndex: 5, background: "transparent", paddingBottom: 0, display: "flex", flexDirection: "column", gap: 0 }}>
-          {opts && opts.stepLine ? <span style={{ ...txt("label", t.text.secondary), display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.25, background: t.bg.base, paddingBottom: 4 }}>{opts.stepLine}</span> : null}
+        <div style={{ position: "sticky", top: 0, zIndex: 5, backgroundColor: t.bg.base, backgroundImage: "linear-gradient(#2a2e35, #2a2e35)", backgroundRepeat: "no-repeat", backgroundSize: "calc(100% - 8px) 3px", backgroundPosition: "center bottom", paddingBottom: 0, display: "flex", flexDirection: "column", gap: 0 }}>
+          {opts && opts.stepLine ? <div style={{ background: t.bg.base, paddingBottom: 4, maxHeight: 38, overflow: "hidden" }}><span style={{ ...txt("label", t.text.secondary), display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.25 }}>{opts.stepLine}</span></div> : null}
           {opts && opts.stepNote ? <span style={{ ...txt("label", t.text.danger), lineHeight: 1.25, background: t.bg.base, paddingBottom: 4 }}>{opts.stepNote}</span> : null}
           {phoneTop}
         </div>
