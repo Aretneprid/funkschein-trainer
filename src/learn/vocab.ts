@@ -31,4 +31,4 @@ export function vocabTopicTitle(id: string): string {
 }
 
 export const VOCAB_SOURCES =
-  "Eigene Auswahl gebräuchlicher Seefunk- und SMCP-Wendungen mit deutschen Entsprechungen, angelehnt an IMO Standard Marine Communication Phrases, GMDSS-Bezeichnungen und die Betriebsverfahren der ITU-VO Funk. Keine Übernahme fremder Vokabellisten.";
+  "Nur Wörter aus den SRC-Funksprüchen dieser App (Spruchbau, Beispielmeldungen der Lektionen, Hördiktate und DE→EN-Texte) sowie amtliche Verfahrenswörter, Zahlen und die Buchstabiertafel. Keine allgemeinen Seewörterlisten und keine Inhalte Dritter.";

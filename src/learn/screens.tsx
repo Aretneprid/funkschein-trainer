@@ -21,6 +21,7 @@ import {
   loadDictProg,
   patchDict,
   loadVocabProg,
+  pruneVocabProg,
   patchVocab,
   recordVocabAnswer,
   starLabel,
@@ -293,7 +294,7 @@ export function DictationItem({ id, onPlayed }: { id: string; onPlayed?: () => v
 export function VocabHome({ onOpen, onQuiz }: { onOpen: (topic: string) => void; onQuiz: (topic: string) => void }) {
   const t = useGrokTheme();
   const [prog, setProg] = useState(loadVocabProg);
-  useEffect(() => { setProg(loadVocabProg()); }, []);
+  useEffect(() => { setProg(pruneVocabProg(VOCAB.map((e) => e.id))); }, []);
   const allStats = vocabDueStats(VOCAB.map((e) => e.id));
   return (
     <Area>

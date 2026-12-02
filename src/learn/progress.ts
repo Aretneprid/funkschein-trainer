@@ -42,6 +42,21 @@ export function loadVocabProg(): Record<string, VocabProgress> {
   return read<VocabProgress>(VOCAB_STORE);
 }
 
+/** Drop progress for entries that are no longer in the published list. */
+export function pruneVocabProg(validIds: readonly string[]): Record<string, VocabProgress> {
+  const all = loadVocabProg();
+  const ok = new Set(validIds);
+  let changed = false;
+  for (const id of Object.keys(all)) {
+    if (!ok.has(id)) {
+      delete all[id];
+      changed = true;
+    }
+  }
+  if (changed) saveVocabProg(all);
+  return all;
+}
+
 export function saveVocabProg(all: Record<string, VocabProgress>): void {
   write(VOCAB_STORE, all);
 }

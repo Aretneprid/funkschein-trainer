@@ -630,6 +630,9 @@ def dump():
         print(f"  {t['id']}: {c[t['id']]}")
     ids = [d["id"] for d in DICTATIONS] + [v["id"] for v in VOCAB]
     assert len(ids) == len(set(ids)), "duplicate ids"
+    # Publish only radio-message-relevant SRC vocab.
+    import runpy
+    runpy.run_path(str(Path(__file__).resolve().parent / "trim-vocab.py"), run_name="__main__")
 
 if __name__ == "__main__":
     dump()
