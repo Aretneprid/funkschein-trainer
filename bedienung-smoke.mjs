@@ -22,6 +22,11 @@ const SRC = [
   { id: "grp", title: /Kanalgruppe/ },
   { id: "dw", title: /Zwei-\/Dreikanalwache|Zweikanalwache/ },
   { id: "scan", title: /Suchlauf mit TAG/ },
+  { id: "rxal", title: /Empfangenen Notalarm bearbeiten/ },
+  { id: "urg", title: /Dringlichkeitsanruf An alle/ },
+  { id: "saf", title: /Sicherheitsanruf An alle/ },
+  { id: "grpcall", title: /Gruppenruf Group Call/ },
+  { id: "loop", title: /DSC Loop Test/ },
 ];
 const UBI = [
   { id: "atis", title: /ATIS-Betrieb/ },
@@ -31,6 +36,8 @@ const UBI = [
   { id: "grp", title: /Kanalgruppe/ },
   { id: "dw", title: /Zwei-\/Dreikanalwache|Zweikanalwache/ },
   { id: "scan", title: /Suchlauf mit TAG/ },
+  { id: "nodsc", title: /DISTRESS-Taste im Binnenmodus/ },
+  { id: "kan", title: /Kanalwahl und Sendeleistung Binnen/ },
 ];
 
 /** Planned taps for each scenario. Actions run in order; each item may complete one step. */
@@ -38,8 +45,8 @@ const PLANS = {
   vs: [
     { step: 1, act: "hold", hit: "pwr", ms: 1100 },
     { step: 2, act: "tap", hit: "pwr" },
-    { step: 3, act: "wheel", hit: "pwr", dy: 200, n: 4 },
-    { step: 4, act: "wheel", hit: "pwr", dy: -200, n: 4 },
+    { step: 3, act: "tap", hit: "kdn", n: 4 },
+    { step: 4, act: "tap", hit: "kup", n: 4 },
   ],
   k16: [
     { step: 1, act: "tap", hit: "dn" },
@@ -120,6 +127,62 @@ const PLANS = {
     { step: 5, act: "button", name: /Gegenstelle bestätigt/ },
     { step: 6, act: "tap", hit: "s1" }, // ALARM OFF
   ],
+  rxal: [
+    { step: 1, act: "tap", hit: "s1" }, // ALARM OFF
+    { step: 2, act: "tap", hit: "s1" }, // ACK
+    { step: 3, act: "tap", hit: "menu" },
+    { step: 4, act: "tap", hit: "ent" },
+    { step: 5, act: "tap", hit: "dn", n: 4 },
+    { step: 5, act: "tap", hit: "ent" },
+  ],
+  urg: [
+    { step: 1, act: "tap", hit: "menu" },
+    { step: 2, act: "tap", hit: "ent" },
+    { step: 3, act: "tap", hit: "dn", n: 2 },
+    { step: 3, act: "tap", hit: "ent" },
+    { step: 4, act: "tap", hit: "ent" },
+    { step: 5, act: "tap", hit: "s3" }, // CALL
+    { step: 6, act: "tap", hit: "s1" }, // EXIT
+  ],
+  saf: [
+    { step: 1, act: "tap", hit: "menu" },
+    { step: 2, act: "tap", hit: "ent" },
+    { step: 3, act: "tap", hit: "dn", n: 2 },
+    { step: 3, act: "tap", hit: "ent" },
+    { step: 4, act: "tap", hit: "dn" },
+    { step: 4, act: "tap", hit: "ent" },
+    { step: 5, act: "tap", hit: "s3" },
+    { step: 6, act: "tap", hit: "s1" },
+  ],
+  grpcall: [
+    { step: 1, act: "tap", hit: "menu" },
+    { step: 2, act: "tap", hit: "ent" },
+    { step: 3, act: "tap", hit: "dn" },
+    { step: 3, act: "tap", hit: "ent" },
+    { step: 4, act: "tap", hit: "ent" },
+    { step: 5, act: "tap", hit: "ent" },
+    { step: 6, act: "tap", hit: "s3" },
+    { step: 7, act: "tap", hit: "s1" },
+  ],
+  loop: [
+    { step: 1, act: "tap", hit: "menu" },
+    { step: 2, act: "tap", hit: "dn" },
+    { step: 2, act: "tap", hit: "ent" },
+    { step: 3, act: "tap", hit: "up" },
+    { step: 3, act: "tap", hit: "ent" },
+    { step: 4, act: "tap", hit: "s1" },
+  ],
+  nodsc: [
+    { step: 1, act: "tap", hit: "flap" },
+    { step: 2, act: "hold", hit: "distress", ms: 3200 },
+    { step: 3, act: "tap", hit: "s1" },
+  ],
+  kan: [
+    { step: 1, act: "tap", hit: "dn", n: 6 },
+    { step: 2, act: "button", name: /^Weiter$/ },
+    { step: 3, act: "tap", hit: "up", n: 12 },
+    { step: 4, act: "tap", hit: "s3" },
+  ],
   atis: [
     { step: 1, act: "tap", hit: "menu" },
     { step: 2, act: "tap", hit: "dn", n: 4 },
@@ -164,10 +227,28 @@ async function stepInfo() {
   });
 }
 
+/* Scroll the control into view, then make sure nothing sits on top of it (sticky LCD, overlap...) at the point we tap. */
 async function boxOf(hit) {
   const loc = page.locator('[data-hit="' + hit + '"]').first();
   if (!(await loc.count())) return null;
-  return loc.boundingBox();
+  const r = await page.evaluate(async (h) => {
+    const el = document.querySelector('[data-hit="' + h + '"]');
+    if (!el) return null;
+    el.scrollIntoView({ block: "center", inline: "nearest" });
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    const bb = el.getBoundingClientRect();
+    const knob = el.querySelector("[data-knob]");
+    const kb = knob ? knob.getBoundingClientRect() : null;
+    const x = kb ? kb.left + kb.width / 2 : bb.left + bb.width / 2;
+    const y = kb ? kb.top + kb.height / 2 : bb.top + bb.height / 2;
+    const top = document.elementFromPoint(x, y);
+    const covered = !(top && (el === top || el.contains(top)));
+    const vw = window.innerWidth, vh = window.innerHeight;
+    return { x: bb.left, y: bb.top, width: bb.width, height: bb.height, px: x, py: y, covered, offscreen: x < 0 || y < 0 || x > vw || y > vh, coveredBy: covered && top ? (top.getAttribute("data-hit") || top.tagName) : "" };
+  }, hit);
+  if (!r) return null;
+  if (r.covered || r.offscreen) throw new Error("control not tappable: " + hit + " " + JSON.stringify(r));
+  return r;
 }
 
 async function doAct(act) {
@@ -179,24 +260,19 @@ async function doAct(act) {
     } else if (act.act === "wheel") {
       const box = await boxOf(act.hit);
       if (!box) throw new Error("missing " + act.hit);
-      const x = box.x + box.width / 2, y = box.y + Math.min(24, box.height / 3);
-      await page.mouse.move(x, y);
+      await page.mouse.move(box.px, box.py);
       await page.mouse.wheel(0, act.dy || 120);
     } else if (act.act === "hold") {
       const box = await boxOf(act.hit);
       if (!box) throw new Error("missing " + act.hit);
-      const x = box.x + box.width / 2;
-      const y = box.y + Math.min(box.height / 2, 28);
-      await page.mouse.move(x, y);
+      await page.mouse.move(box.px, box.py);
       await page.mouse.down();
       await page.waitForTimeout(act.ms || 1100);
       await page.mouse.up();
     } else if (act.act === "tap") {
       const box = await boxOf(act.hit);
       if (!box) throw new Error("missing " + act.hit);
-      const x = box.x + box.width / 2;
-      const y = box.y + Math.min(box.height / 2, 28);
-      await page.touchscreen.tap(x, y);
+      await page.touchscreen.tap(box.px, box.py);
     } else {
       throw new Error("unknown act " + act.act);
     }
@@ -316,7 +392,7 @@ async function runCert(cert, list) {
         if (["s1", "s2", "s3", "s4", "distress"].indexOf(h) >= 0) continue;
         const b = await boxOf(h);
         if (!b) throw new Error("control not visible at start: " + h);
-        if (b.width < 4 || b.height < 4) throw new Error("control too small: " + h);
+        if (b.width < 44 || b.height < 44) throw new Error("tap target below 44 px: " + h + " " + Math.round(b.width) + "x" + Math.round(b.height));
       }
       if (sc.id === "vs" && cert === "SRC") {
         // overlap check + before-like after screenshot later

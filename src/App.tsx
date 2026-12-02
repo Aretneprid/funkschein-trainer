@@ -2249,6 +2249,7 @@ export default function App() {
           260,
         )}
         <div style={txt("label", t.text.tertiary)}>{"Du kannst das Zeugnis jederzeit oben in der App-Leiste wechseln. " + saveNote()}</div>
+        <div data-build="1" style={txt("label", t.text.tertiary)}>{"Version " + BUILD + " · " + __BUILD_TIME__}</div>
       </div>
     );
   };
@@ -2310,6 +2311,34 @@ export default function App() {
   const [tafelSpeak, setTafelSpeak] = useState<{ id: string; mode: "itu" | "plain" } | null>(null);
   const [tafelToast, setTafelToast] = useState<string>("");
   const [swUpdate, setSwUpdate] = useState<null | (() => void)>(null);
+  const BUILD = "v" + __BUILD_ID__;
+  const [newBuild, setNewBuild] = useState<string>("");
+  /* Safety net next to the service worker: ask the server (never the cache) which build is current. */
+  useEffect(() => {
+    let live = true;
+    const check = () => {
+      if (typeof fetch !== "function") return;
+      fetch("./version.json?t=" + Date.now(), { cache: "no-store" })
+        .then((r: Response) => (r.ok ? r.json() : null))
+        .then((j: { id?: string } | null) => { if (live && j && typeof j.id === "string" && j.id && j.id !== __BUILD_ID__ && __BUILD_ID__ !== "dev") setNewBuild("v" + j.id); })
+        .catch(() => { /* offline */ });
+    };
+    check();
+    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", check);
+    const id = window.setInterval(check, 5 * 60 * 1000);
+    return () => { live = false; document.removeEventListener("visibilitychange", onVis); window.removeEventListener("focus", check); window.clearInterval(id); };
+  }, []);
+  const hardReload = () => {
+    const done = () => { window.location.reload(); };
+    try {
+      const jobs: Promise<unknown>[] = [];
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then((rs: readonly ServiceWorkerRegistration[]) => Promise.all(rs.map((r: ServiceWorkerRegistration) => r.unregister()))));
+      if (typeof caches !== "undefined" && caches.keys) jobs.push(caches.keys().then((ks: string[]) => Promise.all(ks.map((k: string) => caches.delete(k)))));
+      Promise.all(jobs).then(done, done);
+    } catch (_e) { done(); }
+  };
   useEffect(() => {
     const apply = (update: () => void) => setSwUpdate(() => update);
     const onUpd = (e: Event) => {
@@ -2418,7 +2447,7 @@ export default function App() {
         setPs2(0);
         ps2Ref.current = 0;
         setPw2("");
-        const start: R2 = np[2] === "vs" ? { ...R20, on: false } : R20;
+        const start: R2 = start2(np[2]);
         r2Ref.current = start;
         setR2(start);
       } else startScn(np[2]);
@@ -3264,6 +3293,10 @@ export default function App() {
     ["Rufzeichen binnen", "Zwei Buchstaben der deutschen Reihe + vier Ziffern · DA 5005 (UBI 37, 38)"],
   ];
   const LINKS: { title: string; site: string; href: string }[] = [
+    { title: "Anlage 3: Anforderungen an die praktische SRC-Prüfung (Pflichtaufgaben, Stand 04.03.2021)", site: "ELWIS", href: "https://www.elwis.de/DE/Schifffahrtsrecht/Sprechfunkzeugnisse/Durchfuehrungsrichtlinien-Funkbetriebszeugnisse/Anlage-03.pdf?__blob=publicationFile&v=6" },
+    { title: "BinSchSprFunkV Anlage 3: Prüfungsprogramm UBI (B: praktische Kenntnisse)", site: "ELWIS", href: "https://elwis.de/DE/Schifffahrtsrecht/Sprechfunkzeugnisse/BinSchSprFunkV/Anlagen/Anlage-3/Anlage-3-node" },
+    { title: "BinSchSprFunkV Anlage 4: Vorschriften für den Prüfungsverlauf (praktischer Teil)", site: "Gesetze im Internet", href: "https://www.gesetze-im-internet.de/binschsprfunkv_2003/anlage_4.html" },
+    { title: "UBI-Prüfungsablauf: praktische Prüfung mit Gerätebedienung", site: "PZ Bremen/Hamburg", href: "https://www.pa-bremen.de/scheine/funk/binnenschifffahrtsfunk.html" },
     { title: "Fragenkatalog SRC (Leseversion, Stand 10/2018)", site: "ELWIS", href: "https://www.elwis.de/DE/Schifffahrtsrecht/Sprechfunkzeugnisse/Fragenkatalog-SRC-2018.pdf?__blob=publicationFile&v=4" },
     { title: "Gesamtfragenkatalog UBI und Sprechfunktafel ab 1.10.2026 (VkBl. 3/2026)", site: "src-lrc-ubi.de", href: "https://src-lrc-ubi.de/wp-content/uploads/Veroeffentlichung-Verkehrsblatt-UBI-Fragenkatalog-ab-1.-Oktober-2026.pdf" },
     { title: "Anlage 2a: Zusammenstellung der Fragen für die Fragebögen der SRC-Prüfung", site: "ELWIS", href: "https://www.elwis.de/DE/Schifffahrtsrecht/Sprechfunkzeugnisse/Durchfuehrungsrichtlinien-Funkbetriebszeugnisse/Anlage-02a.pdf?__blob=publicationFile&v=4" },
@@ -5738,7 +5771,7 @@ export default function App() {
   /* ---------- Funkgerät v2: nach Icom-Bedienungsanleitung IC-M423/M423G/M423GE (deutsch, A7197D-1EX-8, Juni 2020) ---------- */
   type MNode = { n: string; p?: number; c?: MNode[]; o?: string[]; set?: string };
   const MENU_TREE: MNode[] = [
-    { n: "DSC Calls", c: [{ n: "Individual Call", p: 28, o: ["Manual Input"], set: "ind" }, { n: "Group Call", p: 32 }, { n: "All Ships Call", p: 34, o: ["Urgency", "Safety"], set: "allsh" }, { n: "Distress Call", p: 25, o: ["Undesignated", "Fire, Explosion", "Flooding", "Collision", "Grounding", "Capsizing", "Sinking", "Adrift", "Abandoning ship", "Piracy", "Man Overboard"], set: "nature" }, { n: "Received Call Log", p: 53 }, { n: "Transmitted Call Log", p: 52 }, { n: "Test Call", p: 35 }] },
+    { n: "DSC Calls", c: [{ n: "Individual Call", p: 28, o: ["Manual Input"], set: "ind" }, { n: "Group Call", p: 32, o: ["Manual Input"], set: "grpc" }, { n: "All Ships Call", p: 34, o: ["Urgency", "Safety"], set: "allsh" }, { n: "Distress Call", p: 25, o: ["Undesignated", "Fire, Explosion", "Flooding", "Collision", "Grounding", "Capsizing", "Sinking", "Adrift", "Abandoning ship", "Piracy", "Man Overboard"], set: "nature" }, { n: "Received Call Log", p: 53 }, { n: "Transmitted Call Log", p: 52 }, { n: "Test Call", p: 35 }] },
     { n: "DSC Settings", c: [{ n: "Position Input", p: 23 }, { n: "Individual ID", p: 20 }, { n: "Group ID", p: 21 }, { n: "Individual ACK", p: 55 }, { n: "Position ACK", p: 55 }, { n: "Test ACK", p: 55 }, { n: "CH 16 Switch", p: 56 }, { n: "Alarm", p: 57 }, { n: "CH 70 SQL Level", p: 57 }, { n: "DSC Loop Test", p: 58 }] },
     { n: "Radio Settings", c: [{ n: "Scan Type", p: 66, o: ["Normal Scan", "Priority Scan"], set: "scant" }, { n: "Scan Timer", p: 66, o: ["OFF", "ON"], set: "scantm" }, { n: "Dual/Tri-Watch", p: 66, o: ["Dualwatch", "Tri-watch"], set: "dwt" }, { n: "CHAN Group", p: 66, o: ["INT", "ATIS", "DSC"], set: "grp" }, { n: "CH Display", p: 66, o: ["3 Digits", "4 Digits"], set: "chd" }] },
     { n: "Configuration", c: [{ n: "Backlight", p: 67 }, { n: "Display Contrast", p: 67 }, { n: "Key Beep", p: 67 }, { n: "Key Assignment", p: 67 }, { n: "UTC Offset", p: 68 }, { n: "Noise Cancel", p: 68 }, { n: "Inactivity Timer", p: 69 }, { n: "NMEA Output", p: 70 }, { n: "Remote ID", p: 71 }] },
@@ -5769,6 +5802,11 @@ export default function App() {
   const ps2Ref = useRef<number>(0);
   const holdArmed = useRef<boolean>(false);
   const holdTimer = useRef<number>(0);
+  const pwrHold = useRef<{ active: boolean; t0: number; src: string; cancelled: boolean }>({ active: false, t0: 0, src: "", cancelled: false });
+  const lastShortTap = useRef<number>(0);
+  const holdCancelled = useRef<boolean>(false);
+  const press2Ref = useRef<(k: string) => void>(() => {});
+  const knobC = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   r2Ref.current = r2;
   ps2Ref.current = ps2;
   const sqlRef = useRef<any>(null);
@@ -5870,7 +5908,7 @@ export default function App() {
     if (s.scr === "ashconf") return ["EXIT", "BACK", "CALL", ""];
     if (s.scr === "ashsent") return ["EXIT", "", "", ""];
     if (s.scr === "rcvinfo" || s.scr === "rcvlog") return ["ACK", "EXIT", "", ""];
-    if (s.scr === "gpsinfo" || s.scr === "nodsc") return ["EXIT", "", "", ""];
+    if (s.scr === "gpsinfo" || s.scr === "nodsc" || s.scr === "looptest" || s.scr === "gsent") return ["EXIT", "", "", ""];
     return SOFT[s.sk];
   };
   const reduce2 = (s0: R2, k: string): R2 => {
@@ -5880,7 +5918,7 @@ export default function App() {
     if (k === "flap") { s.flap = !s0.flap; return s; }
     if (!s0.on && k !== "pwr") return s;
     if (k === "distress") {
-      if (s0.grp === "ATIS") { s.key = "nodsc"; return s; }
+      if (s0.grp === "ATIS") { s.key = "nodsc"; s.scr = "nodsc"; return s; }
       if (!s0.flap) return s;
       s.scr = "dsent"; s.ch = 70; s.dw = 0; s.scan = false; s.mp = []; return s;
     }
@@ -5917,7 +5955,7 @@ export default function App() {
     if (k === "clear") {
       if (s0.scr === "menu") { if (s0.mp.length === 0) s.scr = "main"; else { s.cur = s0.mp[s0.mp.length - 1]; s.mp = s0.mp.slice(0, -1); } return s; }
       if (s0.scan) { s.scan = false; return s; }
-      if (s0.scr === "iconf" || s0.scr === "gpsinfo" || s0.scr === "rcvlog" || s0.scr === "ashconf" || s0.scr === "nodsc") { s.scr = s0.scr === "iconf" || s0.scr === "ashconf" ? "menu" : "main"; return s; }
+      if (s0.scr === "iconf" || s0.scr === "gpsinfo" || s0.scr === "rcvlog" || s0.scr === "ashconf" || s0.scr === "nodsc" || s0.scr === "looptest" || s0.scr === "gsent") { s.scr = s0.scr === "iconf" || s0.scr === "ashconf" ? "menu" : "main"; return s; }
       return s;
     }
     if (k === "ent") {
@@ -5932,12 +5970,14 @@ export default function App() {
         if (par.set === "dwt") s.dwt = v;
         if (par.set === "scant") s.scant = v;
         if (par.set === "nature") { s.nature = v; s.scr = "dconf"; s.mp = []; return s; }
-        if (par.set === "ind") { s.scr = "ich"; s.mp = []; return s; }
+        if (par.set === "ind") { s.scr = "ich"; s.cat = ""; s.mp = []; return s; }
+        if (par.set === "grpc") { s.scr = "ich"; s.cat = "Group"; s.mp = []; return s; }
         if (par.set === "allsh") { s.cat = v; s.scr = "ashconf"; s.mp = []; return s; }
         return s;
       }
       if (nd && nd.n === "DSC Calls" && s0.grp === "ATIS") { s.key = "nodsc"; s.scr = "nodsc"; return s; }
       if (nd && nd.n === "Received Call Log") { s.scr = "rcvlog"; return s; }
+      if (nd && nd.n === "DSC Loop Test") { s.scr = "looptest"; return s; }
       if (nd && nd.n === "MMSI/GPS Info") { s.scr = "gpsinfo"; return s; }
       if (nd && (nd.c || nd.o)) { s.mp = [...s0.mp, s0.cur]; s.cur = 0; return s; }
       return s;
@@ -5958,7 +5998,7 @@ export default function App() {
       if (lab === "CONTINUE") s.scr = "can2";
       if (lab === "FINISH") { s.scr = "can3"; s.ch = 16; }
       if (lab === "INFO") s.scr = "info";
-      if (lab === "CALL" && s0.scr !== "ashconf" && s0.scr !== "ashsent") { s.scr = "iwait"; }
+      if (lab === "CALL" && s0.scr !== "ashconf" && s0.scr !== "ashsent") { s.scr = s0.cat === "Group" ? "gsent" : "iwait"; }
       if (lab === "ALARM OFF") {
         if (s0.scr === "rxal") { s.scr = "rcvinfo"; return s; }
         if (s0.scr === "dsent") { s.scr = "main"; s.ch = 16; return s; }
@@ -5982,11 +6022,36 @@ export default function App() {
   };
 
   type P2 = { say: string; ok: (s: R2) => boolean };
+  /* Welche amtlichen Prüfungsanforderungen eine Übung abdeckt (Quellen siehe Nachschlagebuch → Quellen) */
+  const SRC_A3 = "ELWIS, Durchführungsrichtlinien Funkbetriebszeugnisse, Anlage 3 (Stand 04.03.2021)";
+  const UBI_A3 = "BinSchSprFunkV Anlage 3 B und Anlage 4 Nr. 5; ABVT „UBI“; PZ Bremen/Hamburg";
+  const PROC_REFS: Record<string, { src: string[]; ubi: string[] }> = {
+    vs: { src: ["A.I.1 Bedienen einer Seefunkstelle: UKW-Anlage, Bedienung (Lautstärke, Squelch)"], ubi: ["B.1.2 Grundeinstellung", "B.1.5 Rauschsperre (Squelch)"] },
+    k16: { src: ["A.I.1 Kanäle: Kanal 16, Anrufkanal"], ubi: ["B.1.3 Kanalauswahl (Kanal 16, Anrufkanal)"] },
+    pow: { src: ["A.I.1 Sendeleistung"], ubi: ["B.1.4 Sendeleistung", "Prüfer fragt die Taste high/low ab (PZ Bremen)"] },
+    grp: { src: ["A.I.1 Kanäle und Bedienung: Kanalgruppen INT/DSC"], ubi: ["B.1.2 Grundeinstellung: Kanalgruppe ATIS"] },
+    dw: { src: ["A.I.1 Überwachung: Zwei-/Dreikanalwache"], ubi: ["Prüfer fragt die Taste dual-watch ab (PZ Bremen); im Binnenfunk nicht zulässig, Theorie Anl. 3 A.4.5"] },
+    scan: { src: ["A.I.1 Überwachung: Suchlauf (Scan)"], ubi: ["Prüfer fragt die Taste Scan ab (PZ Bremen)"] },
+    dsimple: { src: ["Pflichtaufgabe 1.a: Notalarm senden", "A.I.2.1 Anrufformat Notalarm · A.I.2.3 Kategorie Not"], ubi: [] },
+    dnat: { src: ["Pflichtaufgabe 1.a: Controller editieren (Art der Not) und Notalarm senden", "A.I.2.4 Bedienung des DSC-Controllers"], ubi: [] },
+    dcan: { src: ["Pflichtaufgabe 3.b: Aufhebung eines Fehlalarms (DSC-Teil)", "A.II.1.1 Notverkehr: Aufhebung eines Fehlalarms"], ubi: [] },
+    ind: { src: ["A.I.2.1 Anrufformat Einzelanruf · A.I.2.3 Kategorie Routine", "A.III.1.2 Funkverkehr mit Seefunkstellen"], ubi: [] },
+    rxal: { src: ["Pflichtaufgabe 1.b: Speicherabfrage und Bestätigung des Empfangs eines DSC-Notalarms", "A.II.1.1 Empfang eines DSC-Notalarms"], ubi: [] },
+    urg: { src: ["Pflichtaufgabe 4.a: Controller editieren, Dringlichkeitsanruf (die Meldung folgt in der Praxisprüfung)", "A.I.2.1 Anruf „An alle Funkstellen“ · A.I.2.3 Kategorie Dringlichkeit"], ubi: [] },
+    saf: { src: ["A.II.1.2 DSC-Sicherheitsanruf und Sicherheitsverkehr", "A.I.2.1 Anruf „An alle Funkstellen“ · A.I.2.3 Kategorie Sicherheit"], ubi: [] },
+    grpcall: { src: ["A.I.2.1 Anrufformat Gruppenruf", "A.I.2.2 Rufnummernauswahl: Gruppenrufnummern"], ubi: [] },
+    loop: { src: ["A.I.2.5 Funktionskontrolle", "A.I.2.4 Bedienung des DSC-Controllers"], ubi: [] },
+    atis: { src: [], ubi: ["B.1.1 UKW-Funkanlagen · B.1.2 Grundeinstellung (ATIS-Kennung)"] },
+    nodsc: { src: [], ubi: ["Prüfer fragt die Verwendung der DSC-Distresstaste ab (PZ Bremen); Not im Binnenfunk: Notmeldung per Sprechfunk (B.2.1)"] },
+    kan: { src: [], ubi: ["B.1.3 Kanalauswahl · B.1.4 Sendeleistung"] },
+  };
+  /* Ausgangszustand je Übung: "vs" startet aus, "rxal" mit eingehendem Notalarm */
+  const start2 = (id: string): R2 => (id === "vs" ? { ...R20, on: false } : id === "rxal" ? { ...R20, rx: "distress", scr: "rxal", scan: false, dw: 0 } : R20);
   const PROCS2 = (forCert?: Cert): { id: string; title: string; steps: P2[] }[] => {
     const ubi = (forCert || certC) === "UBI";
     const common = [
       { id: "vs", title: "Einschalten, Lautstärke & Squelch (S. 12–13)", steps: [
-        { say: "Gerät ist aus. Den [VOL/SQL•PWR]-Regler 1 Sekunde gedrückt halten, bis das Gerät einschaltet (kein separater PWR-Taster – der Regler ist die Ein/Aus-Taste).", ok: (s: R2) => s.on && s.key === "pwr" },
+        { say: "Gerät ist aus. Gelb umrandeten Regler [VOL/SQL•PWR] 1 Sekunde gedrückt halten, bis der Ring voll ist – oder „⏻ Einschalten“ tippen. (Am IC-M423 ist das derselbe Drehknopf.)", ok: (s: R2) => s.on && s.key === "pwr" },
         { say: "Auf den [VOL/SQL]-Regler drücken, bis das Squelch-Fenster (SQL) erscheint.", ok: (s: R2) => s.knob === 1 },
         { say: "Regler drehen: Squelch erst öffnen (ganz zurück auf OPEN) …", ok: (s: R2) => s.sql === 0 },
         { say: "… dann so weit hochdrehen, bis das Rauschen gerade verschwindet (z. B. Stufe 2).", ok: (s: R2) => s.sql >= 2 },
@@ -6051,6 +6116,59 @@ export default function App() {
         { say: "[ALARM OFF] drücken: der gewählte Intership-Kanal wird eingestellt. Per Mikrofon antworten.", ok: (s: R2) => s.scr === "main" && s.key === "sk:ALARM OFF" },
       ] },
     ];
+    const seeMore = [
+      { id: "rxal", title: "Empfangenen Notalarm bearbeiten (Pflicht 1.b)", steps: [
+        { say: "Ein DSC-Notalarm geht ein (Alarmton, Display „DSC DISTRESS“). Softkey [ALARM OFF] drücken: der Ton verstummt und der Eintrag erscheint.", ok: (s: R2) => s.scr === "rcvinfo" },
+        { say: "Eintrag lesen (Absender-MMSI, Art der Not, Position, Zeit). Softkey [ACK] drücken: das Gerät stellt Kanal 16 zum Mithören ein. Eine Sprechfunk-Bestätigung erst, wenn eine Küstenfunkstelle bestätigt hat oder eine angemessene Wartefrist (üblich etwa 5 Minuten) vergangen ist (SRC 143, 144).", ok: (s: R2) => s.scr === "main" && s.ch === 16 },
+        { say: "Speicherabfrage: [MENU] drücken.", ok: (s: R2) => s.scr === "menu" },
+        { say: "„DSC Calls“ wählen, [ENT].", ok: (s: R2) => s.mp.length === 1 && s.mp[0] === 0 },
+        { say: "„Received Call Log“ wählen (mit [∨ CH] nach unten), [ENT]: der Eintrag steht im Speicher (S. 53).", ok: (s: R2) => s.scr === "rcvlog" },
+      ] },
+      { id: "urg", title: "DSC-Dringlichkeitsanruf An alle Funkstellen (Pflicht 4.a)", steps: [
+        { say: "[MENU] drücken.", ok: (s: R2) => s.scr === "menu" },
+        { say: "„DSC Calls“ wählen, [ENT].", ok: (s: R2) => s.mp.length === 1 && s.mp[0] === 0 },
+        { say: "„All Ships Call“ wählen (zweimal [∨ CH]), [ENT] (S. 34).", ok: (s: R2) => s.mp.length === 2 && s.mp[1] === 2 },
+        { say: "Anrufkategorie Dringlichkeit: „Urgency“ wählen, [ENT].", ok: (s: R2) => s.scr === "ashconf" && s.cat === "Urgency" },
+        { say: "Softkey [CALL] drücken: der Anruf geht auf Kanal 70 hinaus, danach wird Kanal 16 eingestellt.", ok: (s: R2) => s.scr === "ashsent" },
+        { say: "Jetzt folgt die Dringlichkeitsmeldung per Sprechfunk auf Kanal 16 (PAN PAN, siehe „Praxisprüfung“). Hier: Softkey [EXIT].", ok: (s: R2) => s.scr === "main" && s.key === "sk:EXIT" && s.cat === "Urgency" },
+      ] },
+      { id: "saf", title: "DSC-Sicherheitsanruf An alle Funkstellen (S. 34)", steps: [
+        { say: "[MENU] drücken.", ok: (s: R2) => s.scr === "menu" },
+        { say: "„DSC Calls“ wählen, [ENT].", ok: (s: R2) => s.mp.length === 1 && s.mp[0] === 0 },
+        { say: "„All Ships Call“ wählen (zweimal [∨ CH]), [ENT].", ok: (s: R2) => s.mp.length === 2 && s.mp[1] === 2 },
+        { say: "Anrufkategorie Sicherheit: „Safety“ wählen (einmal [∨ CH]), [ENT].", ok: (s: R2) => s.scr === "ashconf" && s.cat === "Safety" },
+        { say: "Softkey [CALL] drücken: Anruf auf Kanal 70, danach Kanal 16.", ok: (s: R2) => s.scr === "ashsent" },
+        { say: "Die Sicherheitsmeldung (SECURITE) folgt per Sprechfunk auf Kanal 16. Hier: Softkey [EXIT].", ok: (s: R2) => s.scr === "main" && s.key === "sk:EXIT" && s.cat === "Safety" },
+      ] },
+      { id: "grpcall", title: "DSC-Gruppenruf Group Call (S. 32)", steps: [
+        { say: "[MENU] drücken.", ok: (s: R2) => s.scr === "menu" },
+        { say: "„DSC Calls“ wählen, [ENT].", ok: (s: R2) => s.mp.length === 1 && s.mp[0] === 0 },
+        { say: "„Group Call“ wählen (einmal [∨ CH]), [ENT].", ok: (s: R2) => s.mp.length === 2 && s.mp[1] === 1 },
+        { say: "Gespeicherte Gruppe oder „Manual Input“ wählen, [ENT]; die Gruppen-MMSI (9 Stellen, beginnt mit 0) eingeben.", ok: (s: R2) => s.scr === "ich" && s.cat === "Group" },
+        { say: "Intership-Kanal für das Gespräch wählen (z. B. 72), [ENT].", ok: (s: R2) => s.scr === "iconf" && s.cat === "Group" },
+        { say: "Softkey [CALL] drücken: Gesendet wird auf Kanal 70; ein Gruppenruf wird nicht einzeln quittiert.", ok: (s: R2) => s.scr === "gsent" },
+        { say: "[EXIT] drücken, dann auf dem gewählten Kanal sprechen.", ok: (s: R2) => s.scr === "main" && s.key === "sk:EXIT" },
+      ] },
+      { id: "loop", title: "Funktionskontrolle: DSC Loop Test (S. 58)", steps: [
+        { say: "[MENU] drücken.", ok: (s: R2) => s.scr === "menu" },
+        { say: "„DSC Settings“ wählen (einmal [∨ CH]), [ENT].", ok: (s: R2) => s.mp.length === 1 && s.mp[0] === 1 },
+        { say: "„DSC Loop Test“ steht ganz unten: einmal [∧ CH] springt dorthin. [ENT] startet den Test.", ok: (s: R2) => s.scr === "looptest" },
+        { say: "Ergebnis lesen (hier: OK), dann Softkey [EXIT].", ok: (s: R2) => s.scr === "main" && s.key === "sk:EXIT" },
+      ] },
+    ];
+    const binnenMore = [
+      { id: "nodsc", title: "DISTRESS-Taste im Binnenmodus (ATIS)", steps: [
+        { say: "Im Binnenfunk (CHAN Group ATIS) ist kein DSC-Notalarm möglich. Prüfe die Taste trotzdem: Schutzkappe [CAP] anheben.", ok: (s: R2) => s.flap },
+        { say: "[DISTRESS] 3 Sek. drücken. Das Gerät sendet keinen Notalarm und meldet „DSC not available“. Im Notfall: Notmeldung per Sprechfunk (Kanal 10 oder 16).", ok: (s: R2) => s.scr === "nodsc" },
+        { say: "Softkey [EXIT] drücken.", ok: (s: R2) => s.scr === "main" && s.key === "sk:EXIT" },
+      ] },
+      { id: "kan", title: "Kanalwahl und Sendeleistung Binnen", steps: [
+        { say: "Mit [∨ CH] auf Kanal 10 (Nautische Information / Revierzentrale) wechseln.", ok: (s: R2) => s.ch === 10 && s.scr === "main" },
+        { say: "Display prüfen: Auf Kanal 10 steht die Leistung automatisch auf 1 W. Dann „Weiter“.", ok: (s: R2) => s.ch === 10 && !s.hi },
+        { say: "Mit [∧ CH] auf Kanal 22 wechseln (Beispiel für einen Schleusenkanal – maßgeblich ist der Regionale Teil des Handbuchs).", ok: (s: R2) => s.ch === 22 },
+        { say: "Softkey [HI/LO] drücken (oder [H/L] am Mikrofon): Leistung zwischen 25 W und 1 W umschalten. Schiff–Schiff: 1 W.", ok: (s: R2) => s.key === "sk:HI/LO" || s.key === "hl" },
+      ] },
+    ];
     const binnen = [
       { id: "atis", title: "ATIS-Betrieb und ATIS-Code (S. 9, 11, 65)", steps: [
         { say: "Der 10-stellige ATIS-Code wird nach dem MMSI-Code beim Einschalten einmalig programmiert („Push [ENT] to Register Your ATIS“); ändern nur durch Händler. Prüfen: [MENU] drücken.", ok: (s: R2) => s.scr === "menu" },
@@ -6059,7 +6177,7 @@ export default function App() {
         { say: "[EXIT]. Jetzt [PTT] drücken und loslassen: Beim Loslassen sendet das Gerät die ATIS-Kennung.", ok: (s: R2) => s.scr === "main" && (s.key === "ptt" || s.key === "pttUp") },
       ] },
     ];
-    return ubi ? [...binnen, ...common] : [...see, ...common];
+    return ubi ? [...binnen, ...common, ...binnenMore] : [...see, ...common, ...seeMore];
   };
 
   const disp2 = (s: R2): string[] => {
@@ -6082,9 +6200,11 @@ export default function App() {
     if (s.scr === "can1") return ["Cancel Call?", "Distress Cancel", "[CONTINUE] = weiter"];
     if (s.scr === "can2") return ["Cancel Call", "[FINISH] = senden", ""];
     if (s.scr === "can3") return ["Cancel sent · CH 16", "Per Sprechfunk", "aufklären"];
-    if (s.scr === "ich") return ["Individual Call", "MMSI eingegeben", "Intership CH 72 · [ENT]"];
-    if (s.scr === "iconf") return ["Individual Call", "Routine · CH 72", "[CALL] = senden"];
+    if (s.scr === "ich") return s.cat === "Group" ? ["Group Call", "Gruppen-MMSI eingegeben", "Intership CH 72 · [ENT]"] : ["Individual Call", "MMSI eingegeben", "Intership CH 72 · [ENT]"];
+    if (s.scr === "iconf") return s.cat === "Group" ? ["Group Call", "Routine · CH 72", "[CALL] = senden"] : ["Individual Call", "Routine · CH 72", "[CALL] = senden"];
     if (s.scr === "iwait") return ["Individual Call sent", "CH 70 · warte auf", "Able to comply"];
+    if (s.scr === "gsent") return ["Group Call sent", "CH 70 · keine Quittung", "[EXIT] · dann CH 72"];
+    if (s.scr === "looptest") return ["DSC Loop Test", "Testsignal gesendet", "Ergebnis OK · [EXIT]"];
     if (s.scr === "iack") return ["Received ACK", "Able to comply · CH 72", "[ALARM OFF]"];
     if (s.scr === "dack") return ["Distress ACK", "CH 16 · Sprechfunk", "[ALARM OFF]"];
     if (s.scr === "ashconf") return ["All Ships Call", s.cat + " · CH 16", "[CALL] = senden"];
@@ -6131,7 +6251,8 @@ export default function App() {
   const press2 = (k: string) => {
     beep(k === "distress" ? 1200 : 900, 60);
     if (k === "ptt") noise(250);
-    const n = reduceX(r2Ref.current, k);
+    const old = r2Ref.current;
+    const n = reduceX(old, k);
     r2Ref.current = n;
     setR2(n);
     const pr = PROCS2().find((p: { id: string }) => p.id === proc2);
@@ -6139,30 +6260,66 @@ export default function App() {
       const stepI = ps2Ref.current;
       const st = pr.steps[stepI];
       if (st && st.ok(n)) { setPw2(""); ps2Ref.current = stepI + 1; setPs2(stepI + 1); }
-      else if (st) setPw2("Noch nicht – lies den Schritt und versuche eine andere Taste.");
+      else if (st) {
+        /* A key that visibly changed the radio (cursor moved, channel changed, ...) is not an error: the step just is not complete yet. */
+        const same = JSON.stringify({ ...n, key: "" }) === JSON.stringify({ ...old, key: "" });
+        setPw2(same ? "Noch nicht – diese Taste bewirkt hier nichts. Lies den Schritt und versuche eine andere Taste." : "");
+      }
     }
   };
 
+  press2Ref.current = press2;
   const clearHoldTimer = () => {
     if (holdTimer.current) { window.clearTimeout(holdTimer.current); holdTimer.current = 0; }
   };
   const startHoldTimer = (code: string) => {
     clearHoldTimer();
     holdArmed.current = false;
-    const need = code === "distress" ? 3000 : code === "pwr" ? 1000 : 0;
+    holdCancelled.current = false;
+    const need = code === "distress" ? 3000 : code === "pwr" || code === "k16" ? 1000 : 0;
     if (!need) return;
+    const t0 = holdRef.current.t0;
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = 0;
       const k = holdRef.current.k;
-      if (!k || holdArmed.current) return;
+      if (!k || holdArmed.current || holdRef.current.t0 !== t0) return;
       if (k === "pwr") {
         const moved = !!(knobDrag.current && knobDrag.current.moved);
-        if (!r2Ref.current.on || !moved) { holdArmed.current = true; press2("pwr"); }
+        if (!r2Ref.current.on || !moved) {
+          holdArmed.current = true;
+          press2("pwr");
+          try { if (navigator.vibrate) navigator.vibrate(25); } catch (_e) { /* */ }
+        }
       } else if (k === "distress" && r2Ref.current.flap) {
         holdArmed.current = true;
         press2("distress");
+      } else if (k === "k16" || k === "k16m") {
+        holdArmed.current = true;
+        press2("k16l");
       }
+      /* The browser may have dropped the touch (long-press → pointercancel, no pointerup ever): finish here.
+         Otherwise wait for the release, but never stay stuck longer than 4 s. */
+      if (k === "pwr" ? pwrHold.current.cancelled : holdCancelled.current) endHoldAny();
+      else window.setTimeout(() => { if (holdRef.current.t0 === t0) endHoldAny(); }, 4000);
     }, need);
+  };
+  const endHoldAny = () => {
+    clearHoldTimer();
+    setHoldK("");
+    holdRef.current = { k: "", t0: 0 };
+    holdCancelled.current = false;
+    holdArmed.current = false;
+    if (pwrHold.current.active) { knobDrag.current = null; pwrHold.current = { active: false, t0: 0, src: "", cancelled: false }; }
+  };
+
+  const endPwrHold = () => {
+    clearHoldTimer();
+    setHoldK("");
+    holdRef.current = { k: "", t0: 0 };
+    knobDrag.current = null;
+    pwrHold.current = { active: false, t0: 0, src: "", cancelled: false };
+    holdCancelled.current = false;
+    holdArmed.current = false;
   };
 
   const startTx = () => {
@@ -6186,12 +6343,12 @@ export default function App() {
 
   const holdFrac = (): number => {
     if (!holdK || !holdRef.current.t0) return 0;
-    const need = holdK === "distress" ? 3000 : holdK === "pwr" || holdK === "k16" ? 1000 : 0;
+    const need = holdK === "distress" ? 3000 : holdK === "pwr" || holdK === "k16" || holdK === "k16m" ? 1000 : 0;
     if (!need) return 0;
     return Math.min(1, (holdNow - holdRef.current.t0) / need);
   };
 
-  const radioRig = (opts?: { compact?: boolean }): ReactNode => {
+  const radioRig = (opts?: { compact?: boolean; flat?: boolean; stepLine?: string; stepNote?: string }): ReactNode => {
     const d = disp2(r2);
     const sl = softLabels(r2);
     const lcdOn = r2.on;
@@ -6201,21 +6358,29 @@ export default function App() {
     const lcdDim = !lcdOn ? "#0c1a10" : "#5aaa58";
     const frac = holdFrac();
     const info = helpOn ? (KEYINFO[holdK === "pwr" ? "pwr" : holdK === "k16" ? "k16" : (r2.key || holdK)] || KEYINFO[r2.key] || "") : "";
-    const endHold = () => {
-      clearHoldTimer();
-      setHoldK("");
-      holdRef.current = { k: "", t0: 0 };
-    };
-    const finishPwr = (dt: number, cancelled: boolean) => {
-      const moved = !!(knobDrag.current && knobDrag.current.moved);
+    /* Knob released (or the browser dropped the touch). A hold of 1 s powers on/off from the timer even while still
+       pressed; here we only handle what is left: early release, double tap, plain push, or a cancelled touch. */
+    const knobUp = (cancelled: boolean) => {
+      const h = pwrHold.current;
+      if (!h.active) return;
+      const dt = Date.now() - h.t0;
       const off = !r2Ref.current.on;
+      const moved = !!(knobDrag.current && knobDrag.current.moved);
+      if (cancelled) {
+        /* Android/iOS long-press, selection or scroll steals the touch: no pointerup will follow. Keep the 1 s timer alive. */
+        if (off && !holdArmed.current && dt >= 300 && dt < 1000) { h.cancelled = true; return; }
+        endPwrHold();
+        return;
+      }
       if (!holdArmed.current) {
         if (dt >= 1000 && (off || !moved)) { holdArmed.current = true; press2("pwr"); }
-        else if (off) setPw2("Noch zu kurz – den [VOL/SQL•PWR]-Regler 1 Sekunde gedrückt halten.");
-        else if (!moved && !cancelled) press2("push");
+        else if (off) {
+          const now = Date.now();
+          if (now - lastShortTap.current < 700) { lastShortTap.current = 0; press2("pwr"); }
+          else { lastShortTap.current = now; setPw2("Noch zu kurz – den [VOL/SQL•PWR]-Regler 1 Sekunde gedrückt halten (oder zweimal kurz tippen)."); }
+        } else if (!moved) press2("push");
       }
-      holdArmed.current = false;
-      knobDrag.current = null;
+      endPwrHold();
     };
     const bind = (code: string, kind: "tap" | "hold16" | "holdPwr" | "holdDistress" | "ptt" | "flap") => ({
       onPointerDown: (e: any) => {
@@ -6228,10 +6393,7 @@ export default function App() {
         if (kind === "tap") press2(code);
         if (kind === "flap") press2("flap");
         if (kind === "ptt") startTx();
-        if (kind === "holdPwr") {
-          knobDrag.current = { a: 0, last: 0, moved: false, t0: Date.now() };
-          startHoldTimer("pwr");
-        }
+        if (kind === "hold16") startHoldTimer("k16");
         if (kind === "holdDistress") startHoldTimer("distress");
       },
       onPointerUp: (e: any) => {
@@ -6239,70 +6401,68 @@ export default function App() {
         const dt = Date.now() - holdRef.current.t0;
         if (kind === "holdDistress") {
           if (!holdArmed.current && r2Ref.current.flap && dt >= 3000) press2("distress");
-          holdArmed.current = false;
-        } else if (kind === "holdPwr") {
-          finishPwr(dt, false);
         } else if (kind === "hold16") {
-          if (dt >= 1000) press2("k16l");
-          else press2("k16");
+          if (!holdArmed.current) press2(dt >= 1000 ? "k16l" : "k16");
         } else if (kind === "ptt") {
           stopTx();
         }
-        endHold();
+        endHoldAny();
       },
       onPointerCancel: () => {
         const dt = Date.now() - holdRef.current.t0;
         if (kind === "ptt" && r2Ref.current.tx) stopTx();
-        if (kind === "holdDistress") {
-          if (!holdArmed.current && r2Ref.current.flap && dt >= 3000) press2("distress");
-          holdArmed.current = false;
-        } else if (kind === "holdPwr") {
-          finishPwr(dt, true);
-        } else if (kind === "hold16") {
-          if (dt >= 1000) press2("k16l");
-          else press2("k16");
+        if ((kind === "holdDistress" && r2Ref.current.flap) || kind === "hold16") {
+          const need = kind === "hold16" ? 1000 : 3000;
+          /* long-press cancel (Android/iOS): the finger is still down, the timer completes the hold */
+          if (!holdArmed.current && dt >= 300 && dt < need) { holdCancelled.current = true; return; }
+          if (!holdArmed.current && kind === "hold16") press2("k16");
         }
-        endHold();
-        knobDrag.current = null;
+        endHoldAny();
       },
-      style: { cursor: "pointer", touchAction: "none" as const },
+      onContextMenu: (e: any) => { e.preventDefault(); },
+      style: { cursor: "pointer", touchAction: "none" as const, userSelect: "none" as const, WebkitUserSelect: "none" as const, WebkitTouchCallout: "none" as const },
     });
+    const knobDown = (x: number, y: number, el: Element | null, src: string) => {
+      const now = Date.now();
+      const h = pwrHold.current;
+      /* pointer events arrive before the legacy touch events: do not start twice */
+      if (src === "touch" && h.active && h.src === "pointer" && now - h.t0 < 900) return;
+      clearHoldTimer();
+      let a = 0;
+      try {
+        const c = el ? (el.querySelector("[data-knob]") as Element | null) : null;
+        if (c) { const r = c.getBoundingClientRect(); knobC.current = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; a = Math.atan2(y - knobC.current.y, x - knobC.current.x); }
+      } catch (_e) { /* */ }
+      knobDrag.current = { a, last: a, moved: false, t0: now };
+      pwrHold.current = { active: true, t0: now, src, cancelled: false };
+      holdRef.current = { k: "pwr", t0: now };
+      holdArmed.current = false;
+      setHoldK("pwr");
+      setHoldNow(now);
+      startHoldTimer("pwr");
+    };
     const knobPtr = {
-      ...bind("pwr", "holdPwr"),
+      style: { cursor: "pointer", touchAction: "none" as const, userSelect: "none" as const, WebkitUserSelect: "none" as const, WebkitTouchCallout: "none" as const },
       onPointerDown: (e: any) => {
         e.preventDefault();
         e.stopPropagation();
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_e) { /* */ }
-        const svg = (e.currentTarget as SVGElement).ownerSVGElement;
-        const pt = svg ? svg.createSVGPoint() : null;
-        if (pt) {
-          pt.x = e.clientX; pt.y = e.clientY;
-          const ctm = svg!.getScreenCTM();
-          if (ctm) {
-            const loc = pt.matrixTransform(ctm.inverse());
-            const a = Math.atan2(loc.y - 174, loc.x - 390);
-            knobDrag.current = { a, last: a, moved: false, t0: Date.now() };
-          }
-        } else {
-          knobDrag.current = { a: 0, last: 0, moved: false, t0: Date.now() };
-        }
-        holdRef.current = { k: "pwr", t0: Date.now() };
-        holdArmed.current = false;
-        setHoldK("pwr");
-        setHoldNow(Date.now());
-        startHoldTimer("pwr");
+        knobDown(e.clientX, e.clientY, e.currentTarget as Element, "pointer");
       },
+      onPointerUp: (e: any) => { e.preventDefault(); if (pwrHold.current.src !== "touch") knobUp(false); },
+      onPointerCancel: () => { if (pwrHold.current.src !== "touch") knobUp(true); },
+      onTouchStart: (e: any) => {
+        const tc = e.touches && e.touches[0];
+        if (tc) knobDown(tc.clientX, tc.clientY, e.currentTarget as Element, "touch");
+      },
+      onTouchEnd: () => { if (pwrHold.current.src === "touch") knobUp(false); },
+      onTouchCancel: () => { if (pwrHold.current.src === "touch") knobUp(true); },
+      onContextMenu: (e: any) => { e.preventDefault(); e.stopPropagation(); },
+      onDragStart: (e: any) => { e.preventDefault(); },
       onPointerMove: (e: any) => {
         if (!knobDrag.current) return;
         if (!r2Ref.current.on) return;
-        const svg = (e.currentTarget as SVGElement).ownerSVGElement;
-        if (!svg) return;
-        const pt = svg.createSVGPoint();
-        pt.x = e.clientX; pt.y = e.clientY;
-        const ctm = svg.getScreenCTM();
-        if (!ctm) return;
-        const loc = pt.matrixTransform(ctm.inverse());
-        const a = Math.atan2(loc.y - 174, loc.x - 390);
+        const a = Math.atan2(e.clientY - knobC.current.y, e.clientX - knobC.current.x);
         let da = a - knobDrag.current.last;
         if (da > Math.PI) da -= 2 * Math.PI;
         if (da < -Math.PI) da += 2 * Math.PI;
@@ -6313,10 +6473,6 @@ export default function App() {
           knobDrag.current.moved = true;
           for (let i = 0; i < Math.abs(steps); i++) press2(steps > 0 ? "kup" : "kdn");
         }
-      },
-      onWheel: (e: any) => {
-        if (!r2Ref.current.on) return;
-        press2(e.deltaY < 0 ? "kup" : "kdn");
       },
     };
     const ring = (cx: number, cy: number, r: number, show: boolean): ReactNode => {
@@ -6337,7 +6493,7 @@ export default function App() {
       );
     };
     const radio = (
-      <svg viewBox="0 0 460 250" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style={{ display: "block", width: "100%", height: "100%", maxHeight: "100%", userSelect: "none", touchAction: "none", WebkitUserSelect: "none" }} role="img" aria-label="Icom IC-M423 Frontplatte">
+      <svg viewBox="0 0 460 250" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" onContextMenu={(e: any) => e.preventDefault()} onDragStart={(e: any) => e.preventDefault()} style={{ display: "block", width: "100%", height: "100%", maxHeight: "100%", userSelect: "none", touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", WebkitTapHighlightColor: "transparent" }} role="img" aria-label="Icom IC-M423 Frontplatte">
         <defs>
           <linearGradient id="bodyG" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#3a3f48" />
@@ -6435,9 +6591,9 @@ export default function App() {
         {keyCap("k16", 250, 168, 56, 26, "16/C", "hold16", "#1e3a5f", "#e8f0ff", 9)}
         {ring(278, 181, 18, holdK === "k16")}
         {/* VOL/SQL/PWR knob – also the power switch (1 s hold). Labels live in the same hit group. */}
-        <g data-hit="pwr" {...knobPtr} aria-label="VOL/SQL PWR, 1 Sekunde halten zum Ein- und Ausschalten">
+        <g data-hit="pwr" {...knobPtr} onWheel={(e: any) => { if (r2Ref.current.on) press2(e.deltaY < 0 ? "kup" : "kdn"); }} aria-label="VOL/SQL PWR, 1 Sekunde halten zum Ein- und Ausschalten">
           <circle cx={390} cy={174} r={40} fill="transparent" />
-          <circle cx={390} cy={174} r={32} fill="url(#knobG)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 2 : 2.4} />
+          <circle data-knob="1" cx={390} cy={174} r={32} fill="url(#knobG)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 2 : 2.4} />
           {Array.from({ length: 16 }).map((_: unknown, i: number) => {
             const a = (i / 16) * Math.PI * 2;
             return <line key={"t" + i} x1={390 + Math.cos(a) * 24} y1={174 + Math.sin(a) * 24} x2={390 + Math.cos(a) * 28} y2={174 + Math.sin(a) * 28} stroke="#9aa1aa" strokeWidth={1.3} />;
@@ -6445,14 +6601,15 @@ export default function App() {
           <circle cx={390} cy={174} r={14} fill="#1c1f24" stroke="#8a9098" />
           <line x1={390} y1={174} x2={390} y2={152} stroke="#e8edf4" strokeWidth={2.4} strokeLinecap="round" />
           {ring(390, 174, 30, holdK === "pwr")}
-          <text x={390} y={218} textAnchor="middle" fontSize={6.5} fontFamily={fam} fill="#9aa3b0">VOL / SQL · PWR</text>
-          <text x={390} y={228} textAnchor="middle" fontSize={5.8} fontFamily={fam} fill={!r2.on || holdK === "pwr" ? "#ffd24a" : "#6b7380"}>{!r2.on ? "1 s halten = Ein" : (r2.knob === 0 ? "VOL" : r2.knob === 1 ? "SQL" : "CHAN") + " · drehen / drücken / 1 s Aus"}</text>
+          <text x={390} y={216} textAnchor="middle" fontSize={6.5} fontFamily={fam} fill="#9aa3b0">VOL / SQL · PWR</text>
+          <rect x={332} y={220} width={116} height={16} rx={8} fill={!r2.on ? (holdK === "pwr" ? "#ffd24a" : "#5a4308") : "#1c2026"} stroke={!r2.on ? "#ffd24a" : "#3a4048"} strokeWidth={1.2} />
+          <text x={390} y={231} textAnchor="middle" fontSize={6.4} fontFamily={fam} fontWeight={700} fill={!r2.on ? (holdK === "pwr" ? "#2a1c00" : "#ffe9a0") : "#8a93a0"}>{!r2.on ? (holdK === "pwr" ? "⏻ halten… " + Math.max(0, 1 - frac).toFixed(1) + " s" : "⏻ PWR · 1 s halten") : (r2.knob === 0 ? "VOL" : r2.knob === 1 ? "SQL" : "CHAN") + " · drehen/drücken/1 s Aus"}</text>
         </g>
         {holdK === "distress" && r2.flap ? <text x={230} y={24} textAnchor="middle" fontSize={8} fontFamily={fam} fill="#ffb070">{frac >= 1 ? "SENDEN" : "halten… " + Math.ceil(3 - frac * 3) + " s"}</text> : null}
       </svg>
     );
     const hs = (
-      <svg viewBox="0 0 150 250" width="100%" height="100%" style={{ display: "block", maxHeight: "100%", userSelect: "none" }} role="img" aria-label="Lautsprechermikrofon IC-M423">
+      <svg viewBox="0 0 150 250" width="100%" height="100%" onContextMenu={(e: any) => e.preventDefault()} style={{ display: "block", maxHeight: "100%", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", WebkitTapHighlightColor: "transparent" }} role="img" aria-label="Lautsprechermikrofon IC-M423">
         <defs>
           <linearGradient id="hsG" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#2a2e35" />
@@ -6500,12 +6657,137 @@ export default function App() {
         <text x={230} y={67} fontSize={7} fontFamily={fam} fill="#9aa3b0">SPEAKER MIC</text>
       </svg>
     );
-    return (
-      <div style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
-        <div style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: rigWide ? "row" : "column", alignItems: "stretch", gap: 6, overflow: "hidden" }}>
-          <div style={{ flex: "1 1 auto", minWidth: 0, minHeight: 0, display: "flex", touchAction: "none" }}>{radio}</div>
-          <div style={{ flex: rigWide ? "0 0 132px" : "0 0 86px", minWidth: rigWide ? 96 : 0, minHeight: 0, display: "flex", touchAction: "none" }}>{rigWide ? hs : hsH}</div>
+    /* ---------- Smartphone layout (portrait-first): big HTML controls, every target >= 48 px, no overlaps ---------- */
+    const pBtn = (id: string, label: string, kind: "tap" | "hold16" | "holdDistress" | "flap" | "ptt", o?: { bg?: string; fg?: string; sub?: string; h?: number; fs?: number; grow?: number }): ReactNode => {
+      const b = bind(id, kind);
+      const down = holdK === id || r2.key === id || r2.key === "sk:" + id;
+      const prog = (kind === "hold16" || kind === "holdDistress") && holdK === id ? frac : 0;
+      return (
+        <div key={id} role="button" aria-label={label + (o && o.sub ? " – " + o.sub : "")} data-hit={id} {...b}
+          style={{ ...b.style, position: "relative", overflow: "hidden", boxSizing: "border-box", minHeight: (o && o.h) || 52, flex: o && o.grow ? o.grow + " 1 0" : undefined, borderRadius: 10, background: down ? "#566170" : (o && o.bg) || "#323842", color: (o && o.fg) || "#e8edf4", border: "1px solid #0d0f12", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 0 rgba(0,0,0,0.5)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "4px 2px", fontFamily: fam, fontWeight: 700, fontSize: (o && o.fs) || 16, lineHeight: 1.1, textAlign: "center" }}>
+          {prog > 0 ? <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.round(prog * 100) + "%", background: prog >= 1 ? "rgba(255,90,58,0.55)" : "rgba(255,210,74,0.45)", pointerEvents: "none" }} /> : null}
+          <span style={{ position: "relative", pointerEvents: "none" }}>{label}</span>
+          {o && o.sub ? <span style={{ position: "relative", pointerEvents: "none", fontSize: 10.5, fontWeight: 500, opacity: 0.85 }}>{o.sub}</span> : null}
         </div>
+      );
+    };
+    const lcdFont = "ui-monospace, SFMono-Regular, Menlo, monospace";
+    const phoneLcd = (
+      <div style={{ borderRadius: 12, border: "1px solid #0a0c0e", background: "linear-gradient(#4a515c,#2a2e35)", padding: 6, boxSizing: "border-box" }}>
+        <div data-lcd="1" style={{ borderRadius: 6, background: lcdBg, border: "1px solid #020403", minHeight: 78, padding: "6px 10px", boxSizing: "border-box", fontFamily: lcdFont, color: lcdFg, display: "flex", alignItems: "center", gap: 10, overflow: "hidden" }}>
+          {!lcdOn ? <span style={{ flex: 1, textAlign: "center", fontSize: 22, color: "#1f3a24", letterSpacing: 4 }}>OFF</span> : r2.scr === "main" ? (
+            <>
+              <span style={{ fontSize: 54, fontWeight: 700, lineHeight: 1 }}>{d[0]}</span>
+              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                <span style={{ fontSize: 13, color: lcdDim }}>{d[1]}</span>
+                <span style={{ fontSize: 16, fontWeight: 600 }}>{d[2]}</span>
+              </div>
+              <span style={{ fontSize: 14, fontWeight: 700, color: r2.tx ? "#ff5a3a" : lcdDim }}>{r2.tx ? "TX" : "RX"}</span>
+            </>
+          ) : (
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+              {d.map((line: string, i: number) => <span key={i} style={{ fontSize: i === 0 ? 14 : 13, fontWeight: i === 0 ? 700 : 500, color: i === 0 && alarm ? "#ff8a50" : lcdFg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>)}
+            </div>
+          )}
+        </div>
+        <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+          {[0, 1, 2, 3].map((i: number) => pBtn("s" + (i + 1), sl[i] || "·", "tap", { h: 50, fs: 13, bg: "#2b3038", grow: 1 }))}
+        </div>
+      </div>
+    );
+    const rotBtn = (id: string, label: string, aria: string): ReactNode => {
+      const b = bind(id, "tap");
+      return (
+        <div role="button" aria-label={aria} data-hit={id} {...b} style={{ ...b.style, width: 56, height: 56, borderRadius: 28, background: holdK === id ? "#566170" : "#323842", border: "1px solid #0d0f12", color: "#e8edf4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 700, flex: "0 0 auto", opacity: r2.on ? 1 : 0.5 }}>{label}</div>
+      );
+    };
+    const KS = 136;
+    const phoneKnob = (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
+        {rotBtn("kdn", "↺", "Regler nach links drehen")}
+        <div data-hit="pwr" aria-label="VOL/SQL PWR, 1 Sekunde halten zum Ein- und Ausschalten" {...knobPtr} ref={(el: HTMLDivElement | null) => { if (el && !(el as any).__ftWheel) { (el as any).__ftWheel = true; el.addEventListener("wheel", (ev: WheelEvent) => { ev.preventDefault(); if (r2Ref.current.on) press2Ref.current(ev.deltaY < 0 ? "kup" : "kdn"); }, { passive: false }); } }} style={{ ...knobPtr.style, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: 4, flex: "0 0 auto" }}>
+          <svg viewBox="0 0 120 120" width={KS} height={KS} style={{ display: "block", pointerEvents: "none" }} aria-hidden="true">
+            <defs>
+              <radialGradient id="knobGp" cx="0.35" cy="0.3" r="0.75">
+                <stop offset="0" stopColor="#6a6e76" />
+                <stop offset="0.55" stopColor="#2c2f35" />
+                <stop offset="1" stopColor="#111317" />
+              </radialGradient>
+            </defs>
+            <circle data-knob="1" cx={60} cy={60} r={54} fill="url(#knobGp)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 3 : 4} />
+            {Array.from({ length: 24 }).map((_: unknown, i: number) => {
+              const a = (i / 24) * Math.PI * 2;
+              return <line key={"pt" + i} x1={60 + Math.cos(a) * 42} y1={60 + Math.sin(a) * 42} x2={60 + Math.cos(a) * 48} y2={60 + Math.sin(a) * 48} stroke="#9aa1aa" strokeWidth={2} />;
+            })}
+            <circle cx={60} cy={60} r={24} fill="#1c1f24" stroke="#8a9098" strokeWidth={1.5} />
+            <line x1={60} y1={60} x2={60} y2={20} stroke="#e8edf4" strokeWidth={4} strokeLinecap="round" />
+            {frac > 0 && holdK === "pwr" ? (() => { const C = 2 * Math.PI * 57; return <circle cx={60} cy={60} r={57} fill="none" stroke={frac >= 1 ? "#ff5a3a" : "#ffd24a"} strokeWidth={5} strokeDasharray={C} strokeDashoffset={C * (1 - frac)} strokeLinecap="round" transform="rotate(-90 60 60)" />; })() : null}
+          </svg>
+          <span style={{ fontFamily: fam, fontWeight: 700, fontSize: 12, color: "#cfd5de", letterSpacing: 0.5 }}>VOL / SQL · PWR</span>
+          <span style={{ fontFamily: fam, fontWeight: 700, fontSize: 13, padding: "6px 12px", borderRadius: 16, minHeight: 20, border: "1px solid " + (!r2.on ? "#ffd24a" : "#3a4048"), background: !r2.on ? (holdK === "pwr" ? "#ffd24a" : "#5a4308") : "#1c2026", color: !r2.on ? (holdK === "pwr" ? "#2a1c00" : "#ffe9a0") : "#9aa3b0" }}>
+            {!r2.on ? (holdK === "pwr" ? "⏻ halten… " + Math.max(0, 1 - frac).toFixed(1) + " s" : "⏻ PWR · 1 s halten") : (r2.knob === 0 ? "VOL" : r2.knob === 1 ? "SQL" : "CHAN") + " · tippen = umschalten · 1 s = Aus"}
+          </span>
+        </div>
+        {rotBtn("kup", "↻", "Regler nach rechts drehen")}
+      </div>
+    );
+    const phoneKeys = (
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          {r2.flap ? (
+            <>
+              {pBtn("distress", "DISTRESS", "holdDistress", { bg: "#c62828", fg: "#ffe8e0", sub: frac > 0 && holdK === "distress" ? "halten… " + Math.max(0, Math.ceil(3 - frac * 3)) + " s" : "3 s halten", h: 56, grow: 2 })}
+              {pBtn("flap", "Kappe zu", "flap", { bg: "#c9a227", fg: "#2a1c00", h: 56, fs: 14, grow: 1 })}
+            </>
+          ) : pBtn("flap", "CAP", "flap", { bg: "#c9a227", fg: "#2a1c00", sub: "Schutzkappe über DISTRESS – antippen zum Öffnen", h: 56, grow: 1 })}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+          {pBtn("left", "Ω", "tap", { fs: 20 })}
+          {pBtn("right", "≈", "tap", { fs: 20 })}
+          {pBtn("clear", "CLEAR", "tap", { fs: 14 })}
+          {pBtn("up", "∧ CH", "tap", { fs: 15 })}
+          {pBtn("ent", "ENT", "tap", { fs: 16, bg: "#3b4452" })}
+          {pBtn("dn", "∨ CH", "tap", { fs: 15 })}
+          {pBtn("menu", "MENU", "tap", { fs: 14 })}
+          <div style={{ gridColumn: "span 2", display: "flex" }}>{pBtn("k16", "16/C", "hold16", { bg: "#1e3a5f", fg: "#e8f0ff", sub: "kurz: Kanal 16 · 1 s halten: Anrufkanal", grow: 1 })}</div>
+        </div>
+      </div>
+    );
+    const phoneMic = (
+      <div style={{ borderRadius: 14, border: "1px solid #0a0c0e", background: "#2e333b", padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+        <span style={{ fontFamily: fam, fontSize: 11, color: "#9aa3b0", letterSpacing: 1 }}>LAUTSPRECHERMIKROFON · SPEAKER MIC</span>
+        {pBtn("ptt", r2.tx ? "● TX – loslassen zum Empfang" : "PTT – halten zum Senden", "ptt", { bg: r2.tx ? "#c62828" : "#1e3a5f", fg: "#fff", h: 76, fs: 18 })}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+          {pBtn("k16m", "16/C", "hold16", { bg: "#1e3a5f", fg: "#e8f0ff", fs: 14 })}
+          {pBtn("hl", "H/L", "tap", { fs: 14 })}
+          {pBtn("mup", "∧", "tap", { fs: 20 })}
+          {pBtn("mdn", "∨", "tap", { fs: 20 })}
+        </div>
+      </div>
+    );
+    const phoneBody = (
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "0 2px 4px" }}>
+        <div style={{ position: "sticky", top: 0, zIndex: 5, background: t.bg.base, paddingBottom: 6, display: "flex", flexDirection: "column", gap: 4 }}>
+          {opts && opts.stepLine ? <span style={{ ...txt("label", t.text.secondary), display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.25 }}>{opts.stepLine}</span> : null}
+          {opts && opts.stepNote ? <span style={{ ...txt("label", t.text.danger), lineHeight: 1.25 }}>{opts.stepNote}</span> : null}
+          {phoneLcd}
+        </div>
+        {r2.on ? <>{phoneKeys}{phoneKnob}</> : <>{phoneKnob}{phoneKeys}</>}
+        {phoneMic}
+      </div>
+    );
+    const body = rigWide ? (
+      <div style={{ flex: "1 1 auto", minHeight: 0, display: "flex", flexDirection: "row", alignItems: "stretch", gap: 6, overflow: "hidden" }}>
+        <div style={{ flex: "1 1 auto", minWidth: 0, minHeight: 0, display: "flex", touchAction: "none" }}>{radio}</div>
+        <div style={{ flex: "0 0 132px", minWidth: 96, minHeight: 0, display: "flex", touchAction: "none" }}>{hs}</div>
+      </div>
+    ) : (opts && opts.flat ? phoneBody : (
+      <div data-rig-scroll="1" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", touchAction: "pan-y" }}>{phoneBody}</div>
+    ));
+    void hsH;
+    return (
+      <div style={{ flex: opts && opts.flat ? "0 0 auto" : "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column", gap: 4, overflow: opts && opts.flat ? "visible" : "hidden" }}>
+        {body}
         {r2.tx || said ? (
           <div style={{ flex: "0 0 auto", display: "flex", gap: 8, alignItems: "center", padding: "4px 8px", borderRadius: 8, background: r2.tx ? "rgba(198,40,40,0.15)" : t.fill.accentSubtle }}>
             <span style={txt("label", r2.tx ? t.text.danger : t.text.secondary)}>{r2.tx ? "● Sende (" + micLang + ")…" : "TX-Text"}</span>
@@ -6522,6 +6804,7 @@ export default function App() {
       <div style={{ flex: "1 1 auto", minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ flex: "0 0 auto", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
           <Button label={helpOn ? "Tipps ausblenden" : "Tipps einblenden"} variant="quiet" onClick={() => setHelpOn(!helpOn)} />
+          {!r2.on ? <Button label="⏻ Einschalten (PWR)" onClick={() => press2("pwr")} /> : null}
           <Button label="Gerät zurücksetzen" variant="quiet" onClick={() => setR2(R20)} />
           <Button label="Menüstruktur" variant="quiet" onClick={() => setShowMenuRef(!showMenuRef)} />
           {r2.scr === "iwait" ? <Button label="Gegenstelle bestätigt" onClick={() => press2("ack")} /> : null}
@@ -6538,24 +6821,41 @@ export default function App() {
     const p = PROCS2().find((x: { id: string }) => x.id === proc2);
     if (!p) return null;
     const done = ps2 >= p.steps.length;
+    const stepOk = !done && !!p.steps[ps2] && p.steps[ps2].ok(r2);
+    const cardBody = card(
+      <>
+        <span style={txt("label", t.text.secondary)}>{(done ? "Geschafft" : "Schritt " + (ps2 + 1) + " von " + p.steps.length) + " · " + BUILD}</span>
+        <span style={txt("body2", t.text.primary)}>{done ? "Ablauf komplett. Wiederholen festigt die Griffe." : p.steps[ps2].say}</span>
+        {pw2 ? <span style={txt("label", t.text.danger)}>{pw2}</span> : null}
+        {PROC_REFS[p.id] && (isUBI ? PROC_REFS[p.id].ubi : PROC_REFS[p.id].src).length ? (
+          <details data-refs="1" style={{ ...txt("label", t.text.tertiary), lineHeight: 1.3 }}>
+            <summary style={{ cursor: "pointer", padding: "6px 0", minHeight: 32 }}>Prüfungsbezug dieser Übung</summary>
+            {(isUBI ? PROC_REFS[p.id].ubi : PROC_REFS[p.id].src).join(" · ") + " – " + (isUBI ? UBI_A3 : SRC_A3)}
+          </details>
+        ) : null}
+        <div style={rowWrap}>
+          {!done && !r2.on ? <Button label="⏻ Einschalten (PWR)" onClick={() => press2("pwr")} /> : null}
+          {done ? <Button label="Nochmal" variant="primary" onClick={() => { setPs2(0); ps2Ref.current = 0; setR2(start2(p.id)); r2Ref.current = start2(p.id); }} /> : null}
+          {stepOk ? <Button label="Weiter" variant="primary" onClick={() => { setPw2(""); ps2Ref.current = ps2 + 1; setPs2(ps2 + 1); }} /> : null}
+          {r2.scr === "iwait" ? <Button label="Gegenstelle bestätigt" onClick={() => press2("ack")} /> : null}
+        </div>
+      </>,
+      { padding: 10, gap: 4 },
+    );
+    if (!rigWide) {
+      /* phone: one scrolling page – step card on top, LCD sticks to the top while the controls scroll underneath */
+      return (
+        <div data-rig-scroll="1" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", touchAction: "pan-y", display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ flex: "0 0 auto" }}>{bar(ps2, p.steps.length)}</div>
+          <div style={{ flex: "0 0 auto" }}>{cardBody}</div>
+          {radioRig({ compact: true, flat: true, stepLine: done ? "" : "Schritt " + (ps2 + 1) + "/" + p.steps.length + ": " + p.steps[ps2].say, stepNote: pw2 })}
+        </div>
+      );
+    }
     return (
       <div style={{ flex: "1 1 auto", minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ flex: "0 0 auto" }}>{bar(ps2, p.steps.length)}</div>
-        <div style={{ flex: "0 1 auto", maxHeight: "30%" }}>
-          {card(
-            <>
-              <span style={txt("label", t.text.secondary)}>{done ? "Geschafft" : "Schritt " + (ps2 + 1) + " von " + p.steps.length}</span>
-              <span style={txt("body2", t.text.primary)}>{done ? "Ablauf komplett. Wiederholen festigt die Griffe." : p.steps[ps2].say}</span>
-              {pw2 ? <span style={txt("label", t.text.danger)}>{pw2}</span> : null}
-              <div style={rowWrap}>
-                {done ? <Button label="Nochmal" variant="primary" onClick={() => { setPs2(0); ps2Ref.current = 0; setR2(p.id === "vs" ? { ...R20, on: false } : R20); }} /> : null}
-                {!done && p.steps[ps2] && p.steps[ps2].ok(r2) ? <Button label="Weiter" variant="primary" onClick={() => { setPw2(""); ps2Ref.current = ps2 + 1; setPs2(ps2 + 1); }} /> : null}
-                {r2.scr === "iwait" ? <Button label="Gegenstelle bestätigt" onClick={() => press2("ack")} /> : null}
-              </div>
-            </>,
-            { padding: 10, gap: 4 },
-          )}
-        </div>
+        <div style={{ flex: "0 1 auto", maxHeight: "30%" }}>{cardBody}</div>
         {radioRig({ compact: true })}
       </div>
     );
@@ -6655,7 +6955,7 @@ export default function App() {
       { id: "sb1", kind: "pflicht", series: "B", title: "Pflicht 1.b – Empfangener DSC-Notalarm", src: "Anlage 3, Pflichtaufgabe 1.b", card: ident + " Es geht ein DSC-Notalarm ein (Alarmton). Schalte den Alarm ab und sieh dir den Eintrag an. Eine Sprechfunk-Bestätigung auf Kanal 16 erst, wenn du helfen kannst und eine Küstenfunkstelle bestätigt hat oder eine angemessene Wartefrist vergangen ist (üblich: etwa 5 Minuten Hörwache auf Kanal 16).", hint: "[ALARM OFF], Eintrag prüfen, auf Kanal 16 hören. Sprechfunk-Bestätigung erst nach Küstenfunkstelle oder angemessener Wartefrist (üblich: etwa 5 Minuten; SRC 143, 144 · IMO MSC.1/Circ.1657/Rev.1).", setup: (s: R2) => ({ ...s, rx: "distress", scr: "rxal", scan: false, dw: 0 }), device: [{ label: "Alarm quittiert und/oder ACK, Kanal 16 oder Anzeige rcvinfo", ok: (s: R2) => s.scr === "rcvinfo" || (s.scr === "main" && s.ch === 16 && s.rx === "distress") }] },
       { id: "sb2", kind: "pflicht", series: "B", title: "Pflicht 2.b – Mayday Relay", src: "Anlage 3, Pflichtaufgabe 2.b", card: ident + " Yacht MOEWE (DB1234) hat Feuer, 2 sm südlich von dir. Nach angemessener Wartefrist (üblich: etwa 5 Minuten) hat keine Küstenfunkstelle bestätigt. Setze einen Mayday Relay auf Kanal 16 ab.", hint: "MAYDAY RELAY 3x, ALL STATIONS 3x, THIS IS SEEADLER … MAYDAY MOEWE …", device: [{ label: "Kanal 16", ok: (s: R2) => s.ch === 16 }], voice: { lang: "en-GB", checks: [{ label: "MAYDAY RELAY 3x", re: /MAYDAY RELAY/g, min: 3 }, { label: "ALL STATIONS 3x", re: /ALL STATIONS/g, min: 3 }, { label: "THIS IS", re: /THIS IS/ }, { label: "eigener Name", re: NAME }, { label: "Name des Notfahrzeugs", re: /MOEWE|MÖWE|MOWE/ }, { label: "MAYDAY in der Meldung", re: /MAYDAY/ }, { label: "OVER", re: OVER }], replyWho: "Bremen Rescue", reply: "MAYDAY RELAY SEEADLER, THIS IS BREMEN RESCUE, RECEIVED MAYDAY RELAY. We are taking over coordination. OUT." } },
       { id: "sb3", kind: "pflicht", series: "B", title: "Pflicht 3.b – Fehlalarm zurücknehmen", src: "Anlage 3, Pflichtaufgabe 3.b", card: ident + " Du hast versehentlich einen DSC-Notalarm ausgelöst. Storniere ihn am Gerät (CANCEL → CONTINUE → FINISH) und sprich die Rücknahme auf Kanal 16.", hint: "Gerät: CANCEL, CONTINUE, FINISH. Dann Sprechfunk: ALL STATIONS, cancel distress, MMSI, position, OVER.", setup: (s: R2) => ({ ...s, scr: "dsent", ch: 70, flap: true }), device: [{ label: "Stornierung beendet (can3) oder wieder Kanal 16 nach FINISH/EXIT", ok: (s: R2) => s.scr === "can3" || (s.ch === 16 && (s.scr === "main" || s.scr === "can3")) }], voice: { lang: "en-GB", checks: [{ label: "ALL STATIONS", re: /ALL STATIONS/ }, { label: "cancel / distress", re: /CANCEL|CANCELLATION|DISTRESS/ }, { label: "Name oder MMSI", re: /SEEADLER|211 ?123 ?450|DA ?5005/ }, { label: "OVER oder OUT", re: /OVER|OUT/ }], replyWho: "Bremen Rescue", reply: "ALL STATIONS, THIS IS BREMEN RESCUE, distress cancellation from SEEADLER received. OUT." } },
-      { id: "sb4", kind: "pflicht", series: "B", title: "Pflicht 4.b – DSC-Sicherheit und Sécurité", src: "Anlage 3, Pflichtaufgabe 4.b", card: ident + " Du siehst einen treibenden Container bei 54°20,0'N 011°05,0'E. Sende einen DSC-All-Ships-Anruf Safety und danach die Sicherheitsmeldung auf Kanal 16.", hint: "[MENU] → All Ships Call → Safety → CALL, dann SECURITE auf 16.", device: [{ label: "All-Ships Safety gesendet oder Kategorie Safety und Kanal 16", ok: (s: R2) => s.cat === "Safety" && (s.scr === "ashsent" || s.ch === 16) }], voice: { lang: "en-GB", checks: [{ label: "SECURITE 3x", re: /SECURIT/g, min: 3 }, { label: "ALL STATIONS 3x", re: /ALL STATIONS/g, min: 3 }, { label: "THIS IS", re: /THIS IS/ }, { label: "Schiffsname", re: NAME }, { label: "Gefahr", re: /CONTAINER|DANGER|OBJECT|WRECK/ }, { label: "OUT oder OVER", re: /OUT|OVER/ }], replyWho: "–", reply: "" } },
+      { id: "sb4", kind: "pflicht", series: "B", title: "Sicherheitsverkehr – DSC-Sicherheit und Sécurité", src: "Anlage 3 A.II.1.2 (Sicherheitsverkehr); die Pflichtaufgabe 4.b selbst verlangt Speicherabfrage und Aufnahme der Dringlichkeitsmeldung", card: ident + " Du siehst einen treibenden Container bei 54°20,0'N 011°05,0'E. Sende einen DSC-All-Ships-Anruf Safety und danach die Sicherheitsmeldung auf Kanal 16.", hint: "[MENU] → All Ships Call → Safety → CALL, dann SECURITE auf 16.", device: [{ label: "All-Ships Safety gesendet oder Kategorie Safety und Kanal 16", ok: (s: R2) => s.cat === "Safety" && (s.scr === "ashsent" || s.ch === 16) }], voice: { lang: "en-GB", checks: [{ label: "SECURITE 3x", re: /SECURIT/g, min: 3 }, { label: "ALL STATIONS 3x", re: /ALL STATIONS/g, min: 3 }, { label: "THIS IS", re: /THIS IS/ }, { label: "Schiffsname", re: NAME }, { label: "Gefahr", re: /CONTAINER|DANGER|OBJECT|WRECK/ }, { label: "OUT oder OVER", re: /OUT|OVER/ }], replyWho: "–", reply: "" } },
     ];
     const sonst: ExTask[] = [
       { id: "so_log", kind: "sonstige", title: "Sonstige – Speicherabfrage (Received Call Log)", src: "Anlage 3, sonstige Fertigkeiten (Speicherabfrage)", card: ident + " Ein DSC-Notalarm liegt im Speicher. Öffne das Received Call Log und sieh den Eintrag an.", hint: "Softkey LOG oder [MENU] → DSC Calls → Received Call Log.", setup: (s: R2) => ({ ...s, rx: "distress", scr: "main" }), device: [{ label: "Log oder Eintragsanzeige geöffnet", ok: (s: R2) => s.scr === "rcvlog" || s.scr === "rcvinfo" }] },
@@ -7478,10 +7778,10 @@ export default function App() {
   };
   const askUbiKind = certC === "UBI" && ubiKind === null && (path.length === 0 || path[0] === "fragen" || path[0] === "pruefung");
   if (!chosen || askUbiKind) {
-    return <div style={shellStyle}><div ref={mainScroll} data-app-scroll="1" style={fillScroll()}>{!chosen ? chooser() : ubiKindChooser()}</div>{swUpdate ? (
+    return <div style={shellStyle}><div ref={mainScroll} data-app-scroll="1" style={fillScroll()}>{!chosen ? chooser() : ubiKindChooser()}</div>{swUpdate || newBuild ? (
         <div role="status" aria-live="polite" data-sw-update="1" style={{ position: "absolute", left: 12, right: 12, bottom: 12, zIndex: 40, background: t.bg.elevated, color: t.text.primary, border: "1px solid " + t.border.default, borderRadius: t.radius.lg, padding: "10px 14px", boxShadow: "0 8px 28px rgba(0,0,0,0.2)", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-          <span style={txt("body2", t.text.primary)}>Update verfügbar – neue Sprachclips sind bereit.</span>
-          <Button label="Neu laden" variant="primary" onClick={() => { const fn = swUpdate; setSwUpdate(null); if (fn) fn(); }} />
+          <span style={txt("body2", t.text.primary)}>{"Update verfügbar" + (newBuild ? " (" + newBuild + ", du hast " + BUILD + ")" : "") + " – neu laden."}</span>
+          <Button label="Neu laden" variant="primary" onClick={() => { const fn = swUpdate; setSwUpdate(null); setNewBuild(""); if (newBuild || !fn) hardReload(); else fn(); }} />
         </div>
       ) : null}</div>;
   }
@@ -7504,7 +7804,7 @@ export default function App() {
         </button>
         <div style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 4, overflow: "hidden" }}>
           {path.length === 0 ? (
-            <span style={{ ...txt("body2", t.text.primary, t.weight.semibold), padding: "10px 4px" }}>{certC + " · Übersicht"}</span>
+            <span style={{ ...txt("body2", t.text.primary, t.weight.semibold), padding: "10px 4px" }}>{certC + " · Übersicht"}<span data-build="1" style={{ ...txt("label", t.text.tertiary), marginLeft: 8, fontSize: 10 }}>{BUILD}</span></span>
           ) : uiNarrow ? (
             namedBack ? <div style={{ flex: "1 1 auto", minWidth: 0 }} /> : <span style={{ ...crumbBtn(true), minWidth: 0, flex: "1 1 auto" }} title={lastCrumb}>{lastCrumb}</span>
           ) : (
@@ -7546,10 +7846,10 @@ export default function App() {
           </div>
         </div>
       ) : null}
-      {swUpdate ? (
+      {swUpdate || newBuild ? (
         <div role="status" aria-live="polite" data-sw-update="1" style={{ position: "absolute", left: 12, right: 12, bottom: 12, zIndex: 40, background: t.bg.elevated, color: t.text.primary, border: "1px solid " + t.border.default, borderRadius: t.radius.lg, padding: "10px 14px", boxShadow: "0 8px 28px rgba(0,0,0,0.2)", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-          <span style={txt("body2", t.text.primary)}>Update verfügbar – neue Sprachclips sind bereit.</span>
-          <Button label="Neu laden" variant="primary" onClick={() => { const fn = swUpdate; setSwUpdate(null); if (fn) fn(); }} />
+          <span style={txt("body2", t.text.primary)}>{"Update verfügbar" + (newBuild ? " (" + newBuild + ", du hast " + BUILD + ")" : "") + " – neu laden."}</span>
+          <Button label="Neu laden" variant="primary" onClick={() => { const fn = swUpdate; setSwUpdate(null); setNewBuild(""); if (newBuild || !fn) hardReload(); else fn(); }} />
         </div>
       ) : null}
     </div>
