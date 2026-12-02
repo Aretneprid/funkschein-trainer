@@ -6657,122 +6657,166 @@ export default function App() {
         <text x={230} y={67} fontSize={7} fontFamily={fam} fill="#9aa3b0">SPEAKER MIC</text>
       </svg>
     );
-    /* ---------- Smartphone layout (portrait-first): big HTML controls, every target >= 48 px, no overlaps ---------- */
-    const pBtn = (id: string, label: string, kind: "tap" | "hold16" | "holdDistress" | "flap" | "ptt", o?: { bg?: string; fg?: string; sub?: string; h?: number; fs?: number; grow?: number }): ReactNode => {
-      const b = bind(id, kind);
-      const down = holdK === id || r2.key === id || r2.key === "sk:" + id;
+    /* ---------- Smartphone layout: the same IC-M423 face, drawn in a 330-unit-wide portrait arrangement.
+       The SVG scales to the full width (>= 1 unit per CSS px at 360 px), every hit area is >= 46 units and never overlaps. ---------- */
+    const VW = 330;
+    const phoneKey = (id: string, x: number, y: number, w: number, h: number, label: string, kind: "tap" | "hold16" | "holdDistress" | "flap" | "ptt", o?: { fill?: string; fg?: string; fs?: number; sub?: string; on?: boolean }): ReactNode => {
+      const down = holdK === id || r2.key === id || r2.key === "sk:" + id || !!(o && o.on);
       const prog = (kind === "hold16" || kind === "holdDistress") && holdK === id ? frac : 0;
+      const fs = (o && o.fs) || 12;
       return (
-        <div key={id} role="button" aria-label={label + (o && o.sub ? " – " + o.sub : "")} data-hit={id} {...b}
-          style={{ ...b.style, position: "relative", overflow: "hidden", boxSizing: "border-box", minHeight: (o && o.h) || 52, flex: o && o.grow ? o.grow + " 1 0" : undefined, borderRadius: 10, background: down ? "#566170" : (o && o.bg) || "#323842", color: (o && o.fg) || "#e8edf4", border: "1px solid #0d0f12", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14), 0 1px 0 rgba(0,0,0,0.5)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "4px 2px", fontFamily: fam, fontWeight: 700, fontSize: (o && o.fs) || 16, lineHeight: 1.1, textAlign: "center" }}>
-          {prog > 0 ? <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.round(prog * 100) + "%", background: prog >= 1 ? "rgba(255,90,58,0.55)" : "rgba(255,210,74,0.45)", pointerEvents: "none" }} /> : null}
-          <span style={{ position: "relative", pointerEvents: "none" }}>{label}</span>
-          {o && o.sub ? <span style={{ position: "relative", pointerEvents: "none", fontSize: 10.5, fontWeight: 500, opacity: 0.85 }}>{o.sub}</span> : null}
-        </div>
+        <g key={id} data-hit={id} role="button" aria-label={label + (o && o.sub ? " – " + o.sub : "")} {...bind(id, kind)}>
+          <rect x={x} y={y} width={w} height={h} rx={8} fill={down ? "#4a5560" : (o && o.fill) || "#323842"} stroke="#0d0f12" strokeWidth={1.4} />
+          <rect x={x + 1.5} y={y + 1.5} width={w - 3} height={Math.max(3, h * 0.26)} rx={5} fill="rgba(255,255,255,0.11)" />
+          {prog > 0 ? <rect x={x} y={y + h - 5} width={w * prog} height={5} rx={2.5} fill={prog >= 1 ? "#ff5a3a" : "#ffd24a"} /> : null}
+          <text x={x + w / 2} y={y + h / 2 + (o && o.sub ? -1 : fs / 3)} textAnchor="middle" fontSize={fs} fontFamily={fam} fontWeight={700} fill={(o && o.fg) || "#e8edf4"} style={{ pointerEvents: "none" }}>{label}</text>
+          {o && o.sub ? <text x={x + w / 2} y={y + h / 2 + 11} textAnchor="middle" fontSize={7.5} fontFamily={fam} fill={(o && o.fg) || "#c8d0da"} opacity={0.85} style={{ pointerEvents: "none" }}>{o.sub}</text> : null}
+        </g>
       );
     };
-    const lcdFont = "ui-monospace, SFMono-Regular, Menlo, monospace";
-    const phoneLcd = (
-      <div style={{ borderRadius: 12, border: "1px solid #0a0c0e", background: "linear-gradient(#4a515c,#2a2e35)", padding: 6, boxSizing: "border-box" }}>
-        <div data-lcd="1" style={{ borderRadius: 6, background: lcdBg, border: "1px solid #020403", minHeight: 78, padding: "6px 10px", boxSizing: "border-box", fontFamily: lcdFont, color: lcdFg, display: "flex", alignItems: "center", gap: 10, overflow: "hidden" }}>
-          {!lcdOn ? <span style={{ flex: 1, textAlign: "center", fontSize: 22, color: "#1f3a24", letterSpacing: 4 }}>OFF</span> : r2.scr === "main" ? (
-            <>
-              <span style={{ fontSize: 54, fontWeight: 700, lineHeight: 1 }}>{d[0]}</span>
-              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                <span style={{ fontSize: 13, color: lcdDim }}>{d[1]}</span>
-                <span style={{ fontSize: 16, fontWeight: 600 }}>{d[2]}</span>
-              </div>
-              <span style={{ fontSize: 14, fontWeight: 700, color: r2.tx ? "#ff5a3a" : lcdDim }}>{r2.tx ? "TX" : "RX"}</span>
-            </>
-          ) : (
-            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-              {d.map((line: string, i: number) => <span key={i} style={{ fontSize: i === 0 ? 14 : 13, fontWeight: i === 0 ? 700 : 500, color: i === 0 && alarm ? "#ff8a50" : lcdFg, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>)}
-            </div>
-          )}
-        </div>
-        <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-          {[0, 1, 2, 3].map((i: number) => pBtn("s" + (i + 1), sl[i] || "·", "tap", { h: 50, fs: 13, bg: "#2b3038", grow: 1 }))}
-        </div>
-      </div>
+    const phoneSvgStyle = { display: "block", width: "100%", height: "auto", userSelect: "none" as const, WebkitUserSelect: "none" as const, WebkitTouchCallout: "none" as const, WebkitTapHighlightColor: "transparent", touchAction: "none" as const };
+    const housing = (gid: string, h: number, top: boolean) => (
+      <>
+        <defs>
+          <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+            <stop offset="0" stopColor={top ? "#3a3f48" : "#2a2e35"} />
+            <stop offset="1" stopColor={top ? "#2a2e35" : "#16181d"} />
+          </linearGradient>
+        </defs>
+        <rect x={2} y={top ? 2 : -40} width={VW - 4} height={top ? h + 40 : h + 38} rx={22} fill={"url(#" + gid + ")"} stroke="#0a0c0e" strokeWidth={2} />
+        <rect x={7} y={top ? 7 : -40} width={VW - 14} height={top ? h + 40 : h + 33} rx={18} fill="none" stroke="rgba(255,255,255,0.07)" />
+      </>
     );
-    const rotBtn = (id: string, label: string, aria: string): ReactNode => {
-      const b = bind(id, "tap");
-      return (
-        <div role="button" aria-label={aria} data-hit={id} {...b} style={{ ...b.style, width: 56, height: 56, borderRadius: 28, background: holdK === id ? "#566170" : "#323842", border: "1px solid #0d0f12", color: "#e8edf4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 700, flex: "0 0 auto", opacity: r2.on ? 1 : 0.5 }}>{label}</div>
-      );
-    };
-    const KS = 136;
-    const phoneKnob = (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
-        {rotBtn("kdn", "↺", "Regler nach links drehen")}
-        <div data-hit="pwr" aria-label="VOL/SQL PWR, 1 Sekunde halten zum Ein- und Ausschalten" {...knobPtr} ref={(el: HTMLDivElement | null) => { if (el && !(el as any).__ftWheel) { (el as any).__ftWheel = true; el.addEventListener("wheel", (ev: WheelEvent) => { ev.preventDefault(); if (r2Ref.current.on) press2Ref.current(ev.deltaY < 0 ? "kup" : "kdn"); }, { passive: false }); } }} style={{ ...knobPtr.style, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: 4, flex: "0 0 auto" }}>
-          <svg viewBox="0 0 120 120" width={KS} height={KS} style={{ display: "block", pointerEvents: "none" }} aria-hidden="true">
-            <defs>
-              <radialGradient id="knobGp" cx="0.35" cy="0.3" r="0.75">
-                <stop offset="0" stopColor="#6a6e76" />
-                <stop offset="0.55" stopColor="#2c2f35" />
-                <stop offset="1" stopColor="#111317" />
-              </radialGradient>
-            </defs>
-            <circle data-knob="1" cx={60} cy={60} r={54} fill="url(#knobGp)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 3 : 4} />
-            {Array.from({ length: 24 }).map((_: unknown, i: number) => {
-              const a = (i / 24) * Math.PI * 2;
-              return <line key={"pt" + i} x1={60 + Math.cos(a) * 42} y1={60 + Math.sin(a) * 42} x2={60 + Math.cos(a) * 48} y2={60 + Math.sin(a) * 48} stroke="#9aa1aa" strokeWidth={2} />;
-            })}
-            <circle cx={60} cy={60} r={24} fill="#1c1f24" stroke="#8a9098" strokeWidth={1.5} />
-            <line x1={60} y1={60} x2={60} y2={20} stroke="#e8edf4" strokeWidth={4} strokeLinecap="round" />
-            {frac > 0 && holdK === "pwr" ? (() => { const C = 2 * Math.PI * 57; return <circle cx={60} cy={60} r={57} fill="none" stroke={frac >= 1 ? "#ff5a3a" : "#ffd24a"} strokeWidth={5} strokeDasharray={C} strokeDashoffset={C * (1 - frac)} strokeLinecap="round" transform="rotate(-90 60 60)" />; })() : null}
-          </svg>
-          <span style={{ fontFamily: fam, fontWeight: 700, fontSize: 12, color: "#cfd5de", letterSpacing: 0.5 }}>VOL / SQL · PWR</span>
-          <span style={{ fontFamily: fam, fontWeight: 700, fontSize: 13, padding: "6px 12px", borderRadius: 16, minHeight: 20, border: "1px solid " + (!r2.on ? "#ffd24a" : "#3a4048"), background: !r2.on ? (holdK === "pwr" ? "#ffd24a" : "#5a4308") : "#1c2026", color: !r2.on ? (holdK === "pwr" ? "#2a1c00" : "#ffe9a0") : "#9aa3b0" }}>
-            {!r2.on ? (holdK === "pwr" ? "⏻ halten… " + Math.max(0, 1 - frac).toFixed(1) + " s" : "⏻ PWR · 1 s halten") : (r2.knob === 0 ? "VOL" : r2.knob === 1 ? "SQL" : "CHAN") + " · tippen = umschalten · 1 s = Aus"}
-          </span>
-        </div>
-        {rotBtn("kup", "↻", "Regler nach rechts drehen")}
-      </div>
+    const phoneTop = (
+      <svg data-face="top" viewBox={"0 0 " + VW + " 178"} width="100%" onContextMenu={(e: any) => e.preventDefault()} onDragStart={(e: any) => e.preventDefault()} style={phoneSvgStyle} role="img" aria-label="Icom IC-M423: Display und Softkeys">
+        {housing("pbT", 178, true)}
+        <defs>
+          <linearGradient id="pbez" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5a616c" /><stop offset="1" stopColor="#2a2e35" /></linearGradient>
+          <radialGradient id="pspk" cx="0.5" cy="0.45" r="0.7"><stop offset="0" stopColor="#2a2e34" /><stop offset="1" stopColor="#101216" /></radialGradient>
+          <filter id="plcdGlow"><feGaussianBlur stdDeviation="0.6" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+        </defs>
+        <text x={20} y={26} fontSize={12} fontFamily={fam} fontWeight={800} fill="#d8dde6" letterSpacing="1.5">ICOM</text>
+        <text x={72} y={25} fontSize={7.5} fontFamily={fam} fill="#9aa3b0">VHF MARINE  ·  IC-M423</text>
+        <circle cx={38} cy={86} r={28} fill="url(#pspk)" stroke="#0c0e11" strokeWidth={2} />
+        <circle cx={38} cy={86} r={24} fill="none" stroke="#3a4048" />
+        {Array.from({ length: 7 }).map((_: unknown, row: number) =>
+          Array.from({ length: 7 }).map((__: unknown, col: number) => {
+            const dx = (col - 3) * 6.2;
+            const dy = (row - 3) * 6.2;
+            if (dx * dx + dy * dy > 21 * 21) return null;
+            return <circle key={"h" + row + col} cx={38 + dx} cy={86 + dy} r={1.2} fill="#0a0b0d" />;
+          }),
+        )}
+        <rect x={72} y={34} width={248} height={96} rx={8} fill="url(#pbez)" stroke="#0c0e12" strokeWidth={1.5} />
+        <rect x={78} y={40} width={236} height={70} rx={4} fill={lcdBg} stroke="#020403" />
+        {lcdOn ? (
+          <g fontFamily={"ui-monospace, SFMono-Regular, Menlo, " + (t.font.mono || "monospace")} filter="url(#plcdGlow)">
+            {r2.scr === "main" ? (
+              <>
+                <text x={86} y={88} fontSize={46} fontWeight={700} fill={lcdFg}>{d[0]}</text>
+                <text x={192} y={62} fontSize={12} fill={lcdDim}>{d[1]}</text>
+                <text x={192} y={90} fontSize={13} fill={lcdFg}>{d[2]}</text>
+                {r2.tx ? <text x={288} y={102} fontSize={13} fontWeight={700} fill="#ff5a3a">TX</text> : <text x={288} y={102} fontSize={12} fill={lcdDim}>RX</text>}
+              </>
+            ) : (
+              d.map((line: string, i: number) => (
+                <text key={"l" + i} x={84} y={56 + i * 17} fontSize={i === 0 ? 11.5 : 10.5} fontWeight={i === 0 ? 700 : 500} fill={i === 0 && alarm ? "#ff8a50" : lcdFg}>{line}</text>
+              ))
+            )}
+          </g>
+        ) : <text x={196} y={82} textAnchor="middle" fontSize={14} fontFamily={fam} fill="#1a2a1c" letterSpacing="3">OFF</text>}
+        {[0, 1, 2, 3].map((i: number) => {
+          const lab = sl[i] || "";
+          const id = "s" + (i + 1);
+          const w = 61;
+          const x = 74 + i * 62.5;
+          const down = holdK === id || r2.key === "sk:" + lab;
+          return (
+            <g key={id} data-hit={id} role="button" aria-label={"Softkey " + (i + 1) + (lab ? ": " + lab : "")} {...bind(id, "tap")}>
+              <rect x={x} y={118} width={w} height={54} rx={7} fill={down ? "rgba(90,100,112,0.35)" : "transparent"} />
+              <text x={x + w / 2} y={125} textAnchor="middle" fontSize={9.5} fontFamily={fam} fontWeight={700} fill="#d0d5dc" style={{ pointerEvents: "none" }}>{lab}</text>
+              <rect x={x + 12} y={141} width={w - 24} height={19} rx={6} fill={down ? "#5a6572" : "#2b3038"} stroke="#0d0f12" strokeWidth={1.3} />
+              <circle cx={x + w / 2} cy={150.5} r={2.6} fill="#d8dde4" style={{ pointerEvents: "none" }} />
+            </g>
+          );
+        })}
+      </svg>
     );
-    const phoneKeys = (
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ display: "flex", gap: 8 }}>
-          {r2.flap ? (
-            <>
-              {pBtn("distress", "DISTRESS", "holdDistress", { bg: "#c62828", fg: "#ffe8e0", sub: frac > 0 && holdK === "distress" ? "halten… " + Math.max(0, Math.ceil(3 - frac * 3)) + " s" : "3 s halten", h: 56, grow: 2 })}
-              {pBtn("flap", "Kappe zu", "flap", { bg: "#c9a227", fg: "#2a1c00", h: 56, fs: 14, grow: 1 })}
-            </>
-          ) : pBtn("flap", "CAP", "flap", { bg: "#c9a227", fg: "#2a1c00", sub: "Schutzkappe über DISTRESS – antippen zum Öffnen", h: 56, grow: 1 })}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-          {pBtn("left", "Ω", "tap", { fs: 20 })}
-          {pBtn("right", "≈", "tap", { fs: 20 })}
-          {pBtn("clear", "CLEAR", "tap", { fs: 14 })}
-          {pBtn("up", "∧ CH", "tap", { fs: 15 })}
-          {pBtn("ent", "ENT", "tap", { fs: 16, bg: "#3b4452" })}
-          {pBtn("dn", "∨ CH", "tap", { fs: 15 })}
-          {pBtn("menu", "MENU", "tap", { fs: 14 })}
-          <div style={{ gridColumn: "span 2", display: "flex" }}>{pBtn("k16", "16/C", "hold16", { bg: "#1e3a5f", fg: "#e8f0ff", sub: "kurz: Kanal 16 · 1 s halten: Anrufkanal", grow: 1 })}</div>
-        </div>
-      </div>
+    const PH = 272;
+    const phoneBottom = (
+      <svg data-face="bottom" viewBox={"0 0 " + VW + " " + PH} width="100%" onContextMenu={(e: any) => e.preventDefault()} onDragStart={(e: any) => e.preventDefault()} style={phoneSvgStyle} role="img" aria-label="Icom IC-M423: Tasten und Regler">
+        {housing("pbB", PH, false)}
+        {r2.flap ? (
+          <>
+            {phoneKey("distress", 10, 8, 106, 46, "DISTRESS", "holdDistress", { fill: "#c62828", fg: "#ffe8e0", fs: 11.5, sub: holdK === "distress" && frac > 0 ? "halten… " + Math.max(0, Math.ceil(3 - frac * 3)) + " s" : "3 s halten" })}
+            <g data-hit="flap" role="button" aria-label="Schutzkappe schließen" {...bind("flap", "flap")}>
+              <rect x={122} y={8} width={46} height={46} rx={8} fill="#c9a227" stroke="#5a4308" strokeWidth={1.4} />
+              <line x1={130} y1={18} x2={160} y2={44} stroke="#5a4308" strokeWidth={1.2} />
+              <text x={145} y={35} textAnchor="middle" fontSize={8} fontFamily={fam} fontWeight={800} fill="#2a1c00" style={{ pointerEvents: "none" }}>CAP ⤺</text>
+            </g>
+          </>
+        ) : (
+          <g data-hit="flap" role="button" aria-label="CAP, Schutzkappe über DISTRESS öffnen" {...bind("flap", "flap")}>
+            <rect x={10} y={8} width={158} height={46} rx={8} fill="#c9a227" stroke="#5a4308" strokeWidth={1.5} />
+            {[0, 1, 2, 3].map((i: number) => <line key={"cl" + i} x1={26 + i * 36} y1={14} x2={58 + i * 36} y2={48} stroke="#5a4308" strokeWidth={1.1} />)}
+            <text x={89} y={35} textAnchor="middle" fontSize={11} fontFamily={fam} fontWeight={800} fill="#2a1c00" style={{ pointerEvents: "none" }}>CAP</text>
+          </g>
+        )}
+        {phoneKey("ent", 10, 60, 158, 46, "ENT", "tap", { fill: "#3b4452", fs: 13 })}
+        {phoneKey("up", 10, 112, 76, 46, "∧  CH", "tap", { fs: 12 })}
+        {phoneKey("dn", 92, 112, 76, 46, "∨  CH", "tap", { fs: 12 })}
+        {phoneKey("left", 10, 164, 76, 46, "Ω", "tap", { fs: 16 })}
+        {phoneKey("right", 92, 164, 76, 46, "≈", "tap", { fs: 16 })}
+        {phoneKey("clear", 10, 216, 76, 46, "CLEAR", "tap", { fs: 10.5 })}
+        {phoneKey("menu", 92, 216, 76, 46, "MENU", "tap", { fs: 11 })}
+        {/* VOL/SQL·PWR knob: also the power switch (1 s hold). The pill under it is silk-screen, part of the group. */}
+        <g data-hit="pwr" {...knobPtr} aria-label="VOL/SQL PWR, 1 Sekunde halten zum Ein- und Ausschalten" ref={(el: SVGGElement | null) => { if (el && !(el as any).__ftWheel) { (el as any).__ftWheel = true; el.addEventListener("wheel", (ev: WheelEvent) => { ev.preventDefault(); if (r2Ref.current.on) press2Ref.current(ev.deltaY < 0 ? "kup" : "kdn"); }, { passive: false }); } }}>
+          <circle cx={245} cy={72} r={50} fill="transparent" />
+          <circle data-knob="1" cx={245} cy={72} r={38} fill="url(#knobG)" stroke={r2.on ? "#0a0c0e" : "#ffd24a"} strokeWidth={r2.on ? 2.2 : 3} />
+          {Array.from({ length: 20 }).map((_: unknown, i: number) => {
+            const a2 = (i / 20) * Math.PI * 2;
+            return <line key={"pt" + i} x1={245 + Math.cos(a2) * 29} y1={72 + Math.sin(a2) * 29} x2={245 + Math.cos(a2) * 34} y2={72 + Math.sin(a2) * 34} stroke="#9aa1aa" strokeWidth={1.4} />;
+          })}
+          <circle cx={245} cy={72} r={17} fill="#1c1f24" stroke="#8a9098" />
+          <line x1={245} y1={72} x2={245} y2={44} stroke="#e8edf4" strokeWidth={3} strokeLinecap="round" />
+          {ring(245, 72, 44, holdK === "pwr")}
+          <text x={245} y={136} textAnchor="middle" fontSize={8} fontFamily={fam} fill="#9aa3b0" style={{ pointerEvents: "none" }}>VOL / SQL · PWR</text>
+          <rect x={177} y={142} width={136} height={18} rx={9} fill={!r2.on ? (holdK === "pwr" ? "#ffd24a" : "#4a3a0a") : "#1c2026"} stroke={!r2.on ? "#ffd24a" : "#3a4048"} strokeWidth={1.1} />
+          <text x={245} y={154.5} textAnchor="middle" fontSize={8} fontFamily={fam} fontWeight={700} fill={!r2.on ? (holdK === "pwr" ? "#2a1c00" : "#ffe9a0") : "#8a93a0"} style={{ pointerEvents: "none" }}>{!r2.on ? (holdK === "pwr" ? "⏻ halten… " + Math.max(0, 1 - frac).toFixed(1) + " s" : "⏻ PWR · 1 s halten") : (r2.knob === 0 ? "VOL" : r2.knob === 1 ? "SQL" : "CHAN") + " · tippen = wechseln"}</text>
+        </g>
+        {phoneKey("kdn", 177, 166, 68, 46, "↺", "tap", { fs: 20, sub: "Regler" })}
+        {phoneKey("kup", 251, 166, 68, 46, "↻", "tap", { fs: 20, sub: "Regler" })}
+        {phoneKey("k16", 177, 216, 142, 46, "16/C", "hold16", { fill: "#1e3a5f", fg: "#e8f0ff", fs: 14, sub: "kurz: Kanal 16 · 1 s: Anrufkanal" })}
+      </svg>
     );
     const phoneMic = (
-      <div style={{ borderRadius: 14, border: "1px solid #0a0c0e", background: "#2e333b", padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
-        <span style={{ fontFamily: fam, fontSize: 11, color: "#9aa3b0", letterSpacing: 1 }}>LAUTSPRECHERMIKROFON · SPEAKER MIC</span>
-        {pBtn("ptt", r2.tx ? "● TX – loslassen zum Empfang" : "PTT – halten zum Senden", "ptt", { bg: r2.tx ? "#c62828" : "#1e3a5f", fg: "#fff", h: 76, fs: 18 })}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-          {pBtn("k16m", "16/C", "hold16", { bg: "#1e3a5f", fg: "#e8f0ff", fs: 14 })}
-          {pBtn("hl", "H/L", "tap", { fs: 14 })}
-          {pBtn("mup", "∧", "tap", { fs: 20 })}
-          {pBtn("mdn", "∨", "tap", { fs: 20 })}
-        </div>
-      </div>
+      <svg data-face="mic" viewBox={"0 0 " + VW + " 108"} width="100%" onContextMenu={(e: any) => e.preventDefault()} onDragStart={(e: any) => e.preventDefault()} style={phoneSvgStyle} role="img" aria-label="Lautsprechermikrofon IC-M423">
+        <rect x={2} y={4} width={VW - 4} height={100} rx={20} fill="#2e333b" stroke="#0a0c0e" strokeWidth={2} />
+        <rect x={7} y={9} width={VW - 14} height={90} rx={16} fill="none" stroke="rgba(255,255,255,0.07)" />
+        <g data-hit="ptt" role="button" aria-label="PTT, halten zum Senden" {...bind("ptt", "ptt")}>
+          <rect x={12} y={12} width={80} height={84} rx={12} fill={r2.tx ? "#c62828" : "#1e3a5f"} stroke="#0a0c0e" strokeWidth={1.5} />
+          <text x={52} y={r2.tx ? 58 : 60} textAnchor="middle" fontSize={r2.tx ? 14 : 18} fontFamily={fam} fontWeight={800} fill="#fff" style={{ pointerEvents: "none" }}>{r2.tx ? "● TX" : "PTT"}</text>
+        </g>
+        <rect x={100} y={14} width={46} height={24} rx={7} fill="#16181c" />
+        {Array.from({ length: 3 }).map((_: unknown, r: number) =>
+          Array.from({ length: 5 }).map((__: unknown, c: number) => <circle key={"sh" + r + c} cx={108 + c * 8.5} cy={21 + r * 7} r={1.2} fill="#0a0b0d" />),
+        )}
+        <text x={160} y={30} fontSize={8} fontFamily={fam} fill="#9aa3b0" letterSpacing="1">SPEAKER MIC</text>
+        {phoneKey("k16m", 100, 46, 50, 48, "16/C", "hold16", { fill: "#1e3a5f", fg: "#e8f0ff", fs: 11 })}
+        {phoneKey("hl", 154, 46, 50, 48, "H/L", "tap", { fs: 11 })}
+        {phoneKey("mup", 208, 46, 50, 48, "∧", "tap", { fs: 16 })}
+        {phoneKey("mdn", 262, 46, 50, 48, "∨", "tap", { fs: 16 })}
+      </svg>
     );
     const phoneBody = (
-      <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "0 2px 4px" }}>
-        <div style={{ position: "sticky", top: 0, zIndex: 5, background: t.bg.base, paddingBottom: 6, display: "flex", flexDirection: "column", gap: 4 }}>
-          {opts && opts.stepLine ? <span style={{ ...txt("label", t.text.secondary), display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.25 }}>{opts.stepLine}</span> : null}
-          {opts && opts.stepNote ? <span style={{ ...txt("label", t.text.danger), lineHeight: 1.25 }}>{opts.stepNote}</span> : null}
-          {phoneLcd}
+      <div style={{ display: "flex", flexDirection: "column", gap: 0, padding: "0 2px 4px" }}>
+        <div style={{ position: "sticky", top: 0, zIndex: 5, background: "transparent", paddingBottom: 0, display: "flex", flexDirection: "column", gap: 0 }}>
+          {opts && opts.stepLine ? <span style={{ ...txt("label", t.text.secondary), display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.25, background: t.bg.base, paddingBottom: 4 }}>{opts.stepLine}</span> : null}
+          {opts && opts.stepNote ? <span style={{ ...txt("label", t.text.danger), lineHeight: 1.25, background: t.bg.base, paddingBottom: 4 }}>{opts.stepNote}</span> : null}
+          {phoneTop}
         </div>
-        {r2.on ? <>{phoneKeys}{phoneKnob}</> : <>{phoneKnob}{phoneKeys}</>}
+        <div style={{ marginTop: -1 }}>{phoneBottom}</div>
+        <div style={{ height: 10 }} />
         {phoneMic}
       </div>
     );
@@ -6782,12 +6826,15 @@ export default function App() {
         <div style={{ flex: "0 0 132px", minWidth: 96, minHeight: 0, display: "flex", touchAction: "none" }}>{hs}</div>
       </div>
     ) : (opts && opts.flat ? phoneBody : (
-      <div data-rig-scroll="1" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", touchAction: "pan-y" }}>{phoneBody}</div>
+      <div data-rig-scroll="1" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", touchAction: "pan-y", scrollPaddingTop: "calc((100vw - 28px) * 0.54 + 50px)" }}>{phoneBody}</div>
     ));
     void hsH;
     return (
       <div style={{ flex: opts && opts.flat ? "0 0 auto" : "1 1 auto", minHeight: 0, display: "flex", flexDirection: "column", gap: 4, overflow: opts && opts.flat ? "visible" : "hidden" }}>
         {body}
+        {!r2.on ? (
+          <button type="button" data-pwr-hint="1" aria-label="Einschalten (PWR)" onClick={() => press2("pwr")} style={{ flex: "0 0 auto", alignSelf: "center", minHeight: 44, padding: "0 14px", background: "transparent", border: "none", color: t.text.tertiary, font: "inherit", fontSize: 12, textDecoration: "underline", cursor: "pointer", touchAction: "manipulation" }}>Hilfsschalter: ⏻ Einschalten (PWR) – falls das Halten am Regler nicht klappt</button>
+        ) : null}
         {r2.tx || said ? (
           <div style={{ flex: "0 0 auto", display: "flex", gap: 8, alignItems: "center", padding: "4px 8px", borderRadius: 8, background: r2.tx ? "rgba(198,40,40,0.15)" : t.fill.accentSubtle }}>
             <span style={txt("label", r2.tx ? t.text.danger : t.text.secondary)}>{r2.tx ? "● Sende (" + micLang + ")…" : "TX-Text"}</span>
@@ -6804,7 +6851,6 @@ export default function App() {
       <div style={{ flex: "1 1 auto", minHeight: 0, overflow: "hidden", display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ flex: "0 0 auto", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
           <Button label={helpOn ? "Tipps ausblenden" : "Tipps einblenden"} variant="quiet" onClick={() => setHelpOn(!helpOn)} />
-          {!r2.on ? <Button label="⏻ Einschalten (PWR)" onClick={() => press2("pwr")} /> : null}
           <Button label="Gerät zurücksetzen" variant="quiet" onClick={() => setR2(R20)} />
           <Button label="Menüstruktur" variant="quiet" onClick={() => setShowMenuRef(!showMenuRef)} />
           {r2.scr === "iwait" ? <Button label="Gegenstelle bestätigt" onClick={() => press2("ack")} /> : null}
@@ -6834,7 +6880,6 @@ export default function App() {
           </details>
         ) : null}
         <div style={rowWrap}>
-          {!done && !r2.on ? <Button label="⏻ Einschalten (PWR)" onClick={() => press2("pwr")} /> : null}
           {done ? <Button label="Nochmal" variant="primary" onClick={() => { setPs2(0); ps2Ref.current = 0; setR2(start2(p.id)); r2Ref.current = start2(p.id); }} /> : null}
           {stepOk ? <Button label="Weiter" variant="primary" onClick={() => { setPw2(""); ps2Ref.current = ps2 + 1; setPs2(ps2 + 1); }} /> : null}
           {r2.scr === "iwait" ? <Button label="Gegenstelle bestätigt" onClick={() => press2("ack")} /> : null}
@@ -6845,7 +6890,7 @@ export default function App() {
     if (!rigWide) {
       /* phone: one scrolling page – step card on top, LCD sticks to the top while the controls scroll underneath */
       return (
-        <div data-rig-scroll="1" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", touchAction: "pan-y", display: "flex", flexDirection: "column", gap: 8 }}>
+        <div data-rig-scroll="1" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", touchAction: "pan-y", scrollPaddingTop: "calc((100vw - 28px) * 0.54 + 50px)", display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ flex: "0 0 auto" }}>{bar(ps2, p.steps.length)}</div>
           <div style={{ flex: "0 0 auto" }}>{cardBody}</div>
           {radioRig({ compact: true, flat: true, stepLine: done ? "" : "Schritt " + (ps2 + 1) + "/" + p.steps.length + ": " + p.steps[ps2].say, stepNote: pw2 })}
