@@ -49,6 +49,26 @@
       "id": "directions",
       "title": "Richtungen und Lagen",
       "order": 10
+    },
+    {
+      "id": "gmdss",
+      "title": "GMDSS und Ausrüstung",
+      "order": 11
+    },
+    {
+      "id": "sar",
+      "title": "Suche und Rettung",
+      "order": 12
+    },
+    {
+      "id": "damage",
+      "title": "Feuer, Leck und Schaden",
+      "order": 13
+    },
+    {
+      "id": "cargo",
+      "title": "Ladung und Umwelt",
+      "order": 14
     }
   ],
   "entries": [
@@ -1717,6 +1737,2211 @@
       "topic": "directions",
       "en": "making way through the water",
       "de": "Fahrt durchs Wasser machend"
+    },
+    {
+      "id": "n-latitude",
+      "topic": "numbers",
+      "en": "latitude",
+      "de": "geografische Breite"
+    },
+    {
+      "id": "n-longitude",
+      "topic": "numbers",
+      "en": "longitude",
+      "de": "geografische Länge"
+    },
+    {
+      "id": "n-date",
+      "topic": "numbers",
+      "en": "date",
+      "de": "Datum"
+    },
+    {
+      "id": "n-time",
+      "topic": "numbers",
+      "en": "time",
+      "de": "Uhrzeit"
+    },
+    {
+      "id": "n-metre",
+      "topic": "numbers",
+      "en": "metre",
+      "de": "Meter"
+    },
+    {
+      "id": "n-speed-water",
+      "topic": "numbers",
+      "en": "speed through the water",
+      "de": "Fahrt durchs Wasser"
+    },
+    {
+      "id": "n-speed-ground",
+      "topic": "numbers",
+      "en": "speed over the ground",
+      "de": "Fahrt über Grund"
+    },
+    {
+      "id": "n-heading",
+      "topic": "numbers",
+      "en": "heading",
+      "de": "Steuerkurs"
+    },
+    {
+      "id": "n-true-course",
+      "topic": "numbers",
+      "en": "true course",
+      "de": "rechtweisender Kurs"
+    },
+    {
+      "id": "n-magnetic-course",
+      "topic": "numbers",
+      "en": "magnetic course",
+      "de": "missweisender Kurs"
+    },
+    {
+      "id": "n-true",
+      "topic": "numbers",
+      "en": "true",
+      "de": "rechtweisend"
+    },
+    {
+      "id": "n-magnetic",
+      "topic": "numbers",
+      "en": "magnetic",
+      "de": "missweisend"
+    },
+    {
+      "id": "n-rel-bearing",
+      "topic": "numbers",
+      "en": "relative bearing",
+      "de": "Seitenpeilung"
+    },
+    {
+      "id": "n-midnight",
+      "topic": "numbers",
+      "en": "midnight",
+      "de": "Mitternacht"
+    },
+    {
+      "id": "n-noon",
+      "topic": "numbers",
+      "en": "noon",
+      "de": "Mittag"
+    },
+    {
+      "id": "n-duration",
+      "topic": "numbers",
+      "en": "duration",
+      "de": "Dauer"
+    },
+    {
+      "id": "n-range",
+      "topic": "numbers",
+      "en": "range",
+      "de": "Reichweite"
+    },
+    {
+      "id": "w-beaufort",
+      "topic": "weather",
+      "en": "Beaufort scale",
+      "de": "Beaufort-Skala"
+    },
+    {
+      "id": "w-squall",
+      "topic": "weather",
+      "en": "squall",
+      "de": "Bö / Sturmbö"
+    },
+    {
+      "id": "w-gust",
+      "topic": "weather",
+      "en": "gust",
+      "de": "Windbö"
+    },
+    {
+      "id": "w-icing",
+      "topic": "weather",
+      "en": "icing",
+      "de": "Vereisung"
+    },
+    {
+      "id": "w-cyclone",
+      "topic": "weather",
+      "en": "tropical cyclone",
+      "de": "tropischer Wirbelsturm"
+    },
+    {
+      "id": "w-depression",
+      "topic": "weather",
+      "en": "depression",
+      "de": "Tiefdruckgebiet"
+    },
+    {
+      "id": "w-anticyclone",
+      "topic": "weather",
+      "en": "anticyclone",
+      "de": "Hochdruckgebiet"
+    },
+    {
+      "id": "w-barometer",
+      "topic": "weather",
+      "en": "barometer",
+      "de": "Barometer"
+    },
+    {
+      "id": "w-pressure",
+      "topic": "weather",
+      "en": "atmospheric pressure",
+      "de": "Luftdruck"
+    },
+    {
+      "id": "w-temperature",
+      "topic": "weather",
+      "en": "temperature",
+      "de": "Temperatur"
+    },
+    {
+      "id": "w-cloud",
+      "topic": "weather",
+      "en": "cloud",
+      "de": "Bewölkung / Wolken"
+    },
+    {
+      "id": "w-overcast",
+      "topic": "weather",
+      "en": "overcast",
+      "de": "bedeckt"
+    },
+    {
+      "id": "w-clearing",
+      "topic": "weather",
+      "en": "clearing",
+      "de": "aufklarend"
+    },
+    {
+      "id": "w-good-vis",
+      "topic": "weather",
+      "en": "good visibility",
+      "de": "gute Sicht"
+    },
+    {
+      "id": "w-moderate-vis",
+      "topic": "weather",
+      "en": "moderate visibility",
+      "de": "mäßige Sicht"
+    },
+    {
+      "id": "w-restricted-vis",
+      "topic": "weather",
+      "en": "restricted visibility",
+      "de": "eingeschränkte Sicht"
+    },
+    {
+      "id": "w-fog-bank",
+      "topic": "weather",
+      "en": "fog bank",
+      "de": "Nebelbank"
+    },
+    {
+      "id": "w-spray",
+      "topic": "weather",
+      "en": "spray",
+      "de": "Gischt"
+    },
+    {
+      "id": "w-iceberg",
+      "topic": "weather",
+      "en": "iceberg",
+      "de": "Eisberg"
+    },
+    {
+      "id": "w-pack-ice",
+      "topic": "weather",
+      "en": "pack ice",
+      "de": "Packeis"
+    },
+    {
+      "id": "w-variable",
+      "topic": "weather",
+      "en": "variable",
+      "de": "wechselnd / veränderlich"
+    },
+    {
+      "id": "w-outlook",
+      "topic": "weather",
+      "en": "outlook",
+      "de": "weitere Entwicklung / Aussichten"
+    },
+    {
+      "id": "w-hail",
+      "topic": "weather",
+      "en": "hail",
+      "de": "Hagel"
+    },
+    {
+      "id": "w-sleet",
+      "topic": "weather",
+      "en": "sleet",
+      "de": "Schneeregen"
+    },
+    {
+      "id": "w-freezing-rain",
+      "topic": "weather",
+      "en": "freezing rain",
+      "de": "gefrierender Regen"
+    },
+    {
+      "id": "w-smooth",
+      "topic": "weather",
+      "en": "smooth sea",
+      "de": "glatte See"
+    },
+    {
+      "id": "w-slight",
+      "topic": "weather",
+      "en": "slight sea",
+      "de": "schwach bewegte See"
+    },
+    {
+      "id": "w-very-rough",
+      "topic": "weather",
+      "en": "very rough sea",
+      "de": "sehr grobe See"
+    },
+    {
+      "id": "w-phenomenal",
+      "topic": "weather",
+      "en": "phenomenal sea",
+      "de": "außergewöhnlich schwere See"
+    },
+    {
+      "id": "s-tug",
+      "topic": "ships",
+      "en": "tug",
+      "de": "Schlepper"
+    },
+    {
+      "id": "s-pilot-boat",
+      "topic": "ships",
+      "en": "pilot boat",
+      "de": "Lotsenboot"
+    },
+    {
+      "id": "s-pax-vessel",
+      "topic": "ships",
+      "en": "passenger vessel",
+      "de": "Fahrgastschiff"
+    },
+    {
+      "id": "s-barge",
+      "topic": "ships",
+      "en": "barge",
+      "de": "Leichter / Prahm"
+    },
+    {
+      "id": "s-dinghy",
+      "topic": "ships",
+      "en": "dinghy",
+      "de": "Dingi / Beiboot"
+    },
+    {
+      "id": "s-inflatable",
+      "topic": "ships",
+      "en": "inflatable dinghy",
+      "de": "Schlauchboot"
+    },
+    {
+      "id": "s-tender",
+      "topic": "ships",
+      "en": "tender",
+      "de": "Tender / Beiboot"
+    },
+    {
+      "id": "s-warship",
+      "topic": "ships",
+      "en": "warship",
+      "de": "Kriegsschiff"
+    },
+    {
+      "id": "s-funnel",
+      "topic": "ships",
+      "en": "funnel",
+      "de": "Schornstein"
+    },
+    {
+      "id": "s-hold",
+      "topic": "ships",
+      "en": "cargo hold",
+      "de": "Laderaum"
+    },
+    {
+      "id": "s-cabin",
+      "topic": "ships",
+      "en": "cabin",
+      "de": "Kabine"
+    },
+    {
+      "id": "s-galley",
+      "topic": "ships",
+      "en": "galley",
+      "de": "Kombüse"
+    },
+    {
+      "id": "s-wheelhouse",
+      "topic": "ships",
+      "en": "wheelhouse",
+      "de": "Steuerhaus"
+    },
+    {
+      "id": "s-windlass",
+      "topic": "ships",
+      "en": "windlass",
+      "de": "Ankerwinde"
+    },
+    {
+      "id": "s-chain",
+      "topic": "ships",
+      "en": "anchor chain",
+      "de": "Ankerkette"
+    },
+    {
+      "id": "s-fender",
+      "topic": "ships",
+      "en": "fender",
+      "de": "Fender"
+    },
+    {
+      "id": "s-hatch",
+      "topic": "ships",
+      "en": "hatch",
+      "de": "Luke"
+    },
+    {
+      "id": "s-keel",
+      "topic": "ships",
+      "en": "keel",
+      "de": "Kiel"
+    },
+    {
+      "id": "s-superstructure",
+      "topic": "ships",
+      "en": "superstructure",
+      "de": "Aufbau"
+    },
+    {
+      "id": "s-master",
+      "topic": "ships",
+      "en": "master",
+      "de": "Kapitän / Schiffsführer"
+    },
+    {
+      "id": "s-skipper",
+      "topic": "ships",
+      "en": "skipper",
+      "de": "Schiffsführer"
+    },
+    {
+      "id": "s-pax",
+      "topic": "ships",
+      "en": "passenger",
+      "de": "Fahrgast / Passagier"
+    },
+    {
+      "id": "s-owner",
+      "topic": "ships",
+      "en": "owner",
+      "de": "Eigner / Eigentümer"
+    },
+    {
+      "id": "s-bulkhead",
+      "topic": "ships",
+      "en": "bulkhead",
+      "de": "Schott"
+    },
+    {
+      "id": "s-companionway",
+      "topic": "ships",
+      "en": "companionway",
+      "de": "Niedergang"
+    },
+    {
+      "id": "s-guardrail",
+      "topic": "ships",
+      "en": "guardrail",
+      "de": "Reling"
+    },
+    {
+      "id": "s-radar-reflector",
+      "topic": "ships",
+      "en": "radar reflector",
+      "de": "Radarreflektor"
+    },
+    {
+      "id": "d-flooding",
+      "topic": "distress",
+      "en": "flooding",
+      "de": "Wassereinbruch"
+    },
+    {
+      "id": "d-explosion",
+      "topic": "distress",
+      "en": "explosion",
+      "de": "Explosion"
+    },
+    {
+      "id": "d-list",
+      "topic": "distress",
+      "en": "list",
+      "de": "Schlagseite"
+    },
+    {
+      "id": "d-capsized",
+      "topic": "distress",
+      "en": "capsized",
+      "de": "gekentert"
+    },
+    {
+      "id": "d-piracy",
+      "topic": "distress",
+      "en": "piracy",
+      "de": "Piraterie"
+    },
+    {
+      "id": "d-require-assist",
+      "topic": "distress",
+      "en": "I require assistance",
+      "de": "ich benötige Hilfe"
+    },
+    {
+      "id": "d-i-am-sinking",
+      "topic": "distress",
+      "en": "I am sinking",
+      "de": "ich sinke"
+    },
+    {
+      "id": "d-leak",
+      "topic": "distress",
+      "en": "leak",
+      "de": "Leck"
+    },
+    {
+      "id": "d-oil-pollution",
+      "topic": "distress",
+      "en": "oil pollution",
+      "de": "Ölverschmutzung"
+    },
+    {
+      "id": "d-disabled-vessel",
+      "topic": "distress",
+      "en": "disabled vessel",
+      "de": "manövrierunfähiges Fahrzeug"
+    },
+    {
+      "id": "d-grounding",
+      "topic": "distress",
+      "en": "grounding",
+      "de": "Grundberührung"
+    },
+    {
+      "id": "d-ram",
+      "topic": "distress",
+      "en": "restricted in ability to manoeuvre",
+      "de": "manövrierbehindert",
+      "hint": "COLREG-Status, auch im Sprechfunk"
+    },
+    {
+      "id": "d-cbd",
+      "topic": "distress",
+      "en": "constrained by her draught",
+      "de": "tiefgangsbehindert"
+    },
+    {
+      "id": "d-fishing",
+      "topic": "distress",
+      "en": "engaged in fishing",
+      "de": "beim Fischfang"
+    },
+    {
+      "id": "d-false-alert",
+      "topic": "distress",
+      "en": "false distress alert",
+      "de": "Fehlalarm"
+    },
+    {
+      "id": "d-inadvertent",
+      "topic": "distress",
+      "en": "inadvertent distress alert",
+      "de": "unbeabsichtigter Notalarm"
+    },
+    {
+      "id": "d-cancel-alert",
+      "topic": "distress",
+      "en": "cancel the distress alert",
+      "de": "den Notalarm aufheben"
+    },
+    {
+      "id": "d-distress-traffic",
+      "topic": "distress",
+      "en": "distress traffic",
+      "de": "Notverkehr"
+    },
+    {
+      "id": "d-distress-pos",
+      "topic": "distress",
+      "en": "distress position",
+      "de": "Notposition"
+    },
+    {
+      "id": "d-remain-16",
+      "topic": "distress",
+      "en": "remain on channel sixteen",
+      "de": "bleiben Sie auf Kanal sechzehn"
+    },
+    {
+      "id": "m-pulse",
+      "topic": "medical",
+      "en": "pulse",
+      "de": "Puls"
+    },
+    {
+      "id": "m-drowning",
+      "topic": "medical",
+      "en": "drowning",
+      "de": "Ertrinken"
+    },
+    {
+      "id": "m-vomiting",
+      "topic": "medical",
+      "en": "vomiting",
+      "de": "Erbrechen"
+    },
+    {
+      "id": "m-abdominal",
+      "topic": "medical",
+      "en": "abdominal pain",
+      "de": "Bauchschmerzen"
+    },
+    {
+      "id": "m-stretcher",
+      "topic": "medical",
+      "en": "stretcher",
+      "de": "Krankentrage"
+    },
+    {
+      "id": "m-medevac",
+      "topic": "medical",
+      "en": "MEDEVAC",
+      "de": "medizinische Evakuierung",
+      "hint": "medical evacuation"
+    },
+    {
+      "id": "m-allergic",
+      "topic": "medical",
+      "en": "allergic reaction",
+      "de": "allergische Reaktion"
+    },
+    {
+      "id": "m-poison",
+      "topic": "medical",
+      "en": "poisoning",
+      "de": "Vergiftung"
+    },
+    {
+      "id": "m-fever",
+      "topic": "medical",
+      "en": "fever",
+      "de": "Fieber"
+    },
+    {
+      "id": "m-shock",
+      "topic": "medical",
+      "en": "shock",
+      "de": "Schock"
+    },
+    {
+      "id": "m-wound",
+      "topic": "medical",
+      "en": "wound",
+      "de": "Wunde"
+    },
+    {
+      "id": "m-head-injury",
+      "topic": "medical",
+      "en": "head injury",
+      "de": "Kopfverletzung"
+    },
+    {
+      "id": "m-heart",
+      "topic": "medical",
+      "en": "heart attack",
+      "de": "Herzinfarkt"
+    },
+    {
+      "id": "m-stroke",
+      "topic": "medical",
+      "en": "stroke",
+      "de": "Schlaganfall"
+    },
+    {
+      "id": "m-diabetes",
+      "topic": "medical",
+      "en": "diabetes",
+      "de": "Diabetes / Zuckerkrankheit"
+    },
+    {
+      "id": "m-conscious",
+      "topic": "medical",
+      "en": "conscious",
+      "de": "bei Bewusstsein"
+    },
+    {
+      "id": "m-pain",
+      "topic": "medical",
+      "en": "pain",
+      "de": "Schmerzen"
+    },
+    {
+      "id": "m-radio-med",
+      "topic": "medical",
+      "en": "radio medical advice",
+      "de": "funkärztliche Beratung"
+    },
+    {
+      "id": "m-breathing-ok",
+      "topic": "medical",
+      "en": "breathing normally",
+      "de": "atmet normal"
+    },
+    {
+      "id": "v-iala",
+      "topic": "nav",
+      "en": "IALA buoyage system",
+      "de": "IALA-Betonnungssystem"
+    },
+    {
+      "id": "v-leading",
+      "topic": "nav",
+      "en": "leading lights",
+      "de": "Leitfeuer"
+    },
+    {
+      "id": "v-transit",
+      "topic": "nav",
+      "en": "transit",
+      "de": "Deckung / Linie"
+    },
+    {
+      "id": "v-compass",
+      "topic": "nav",
+      "en": "compass",
+      "de": "Kompass"
+    },
+    {
+      "id": "v-variation",
+      "topic": "nav",
+      "en": "variation",
+      "de": "Missweisung"
+    },
+    {
+      "id": "v-deviation",
+      "topic": "nav",
+      "en": "deviation",
+      "de": "Ablenkung"
+    },
+    {
+      "id": "v-sounding",
+      "topic": "nav",
+      "en": "sounding",
+      "de": "Lotung"
+    },
+    {
+      "id": "v-echo",
+      "topic": "nav",
+      "en": "echo sounder",
+      "de": "Echolot"
+    },
+    {
+      "id": "v-radar",
+      "topic": "nav",
+      "en": "radar",
+      "de": "Radar"
+    },
+    {
+      "id": "v-racon",
+      "topic": "nav",
+      "en": "RACON",
+      "de": "Radarantwortbake / Racon"
+    },
+    {
+      "id": "v-tss",
+      "topic": "nav",
+      "en": "traffic separation scheme",
+      "de": "Verkehrstrennungsgebiet"
+    },
+    {
+      "id": "v-traffic-lane",
+      "topic": "nav",
+      "en": "traffic lane",
+      "de": "Verkehrsspur"
+    },
+    {
+      "id": "v-sep-zone",
+      "topic": "nav",
+      "en": "separation zone",
+      "de": "Trennungsgebiet"
+    },
+    {
+      "id": "v-itz",
+      "topic": "nav",
+      "en": "inshore traffic zone",
+      "de": "küstenwärtige Verkehrszone"
+    },
+    {
+      "id": "v-restricted-area",
+      "topic": "nav",
+      "en": "restricted area",
+      "de": "Sperrgebiet / beschränktes Gebiet"
+    },
+    {
+      "id": "v-prohibited",
+      "topic": "nav",
+      "en": "prohibited area",
+      "de": "verbotenes Gebiet"
+    },
+    {
+      "id": "v-recommended",
+      "topic": "nav",
+      "en": "recommended track",
+      "de": "empfohlener Weg"
+    },
+    {
+      "id": "v-gps",
+      "topic": "nav",
+      "en": "GPS",
+      "de": "GPS / Satellitennavigation"
+    },
+    {
+      "id": "v-ecdis",
+      "topic": "nav",
+      "en": "ECDIS",
+      "de": "elektronische Seekarte / ECDIS"
+    },
+    {
+      "id": "v-charted",
+      "topic": "nav",
+      "en": "charted depth",
+      "de": "Kartentiefe"
+    },
+    {
+      "id": "v-ukc",
+      "topic": "nav",
+      "en": "under-keel clearance",
+      "de": "Kielabstand"
+    },
+    {
+      "id": "v-leeway",
+      "topic": "nav",
+      "en": "leeway",
+      "de": "Abtrift"
+    },
+    {
+      "id": "v-set",
+      "topic": "nav",
+      "en": "set",
+      "de": "Strömungsversatz",
+      "hint": "Richtung, in die die Strömung versetzt"
+    },
+    {
+      "id": "v-fix",
+      "topic": "nav",
+      "en": "fix",
+      "de": "Standort / Besteck"
+    },
+    {
+      "id": "v-landmark",
+      "topic": "nav",
+      "en": "conspicuous landmark",
+      "de": "auffällige Landmarke"
+    },
+    {
+      "id": "v-headland",
+      "topic": "nav",
+      "en": "headland",
+      "de": "Landspitze / Kap"
+    },
+    {
+      "id": "v-lock",
+      "topic": "nav",
+      "en": "lock",
+      "de": "Schleuse"
+    },
+    {
+      "id": "v-road-bridge",
+      "topic": "nav",
+      "en": "road bridge",
+      "de": "Straßenbrücke"
+    },
+    {
+      "id": "v-light-char",
+      "topic": "nav",
+      "en": "light characteristic",
+      "de": "Feuerkennung"
+    },
+    {
+      "id": "v-flashing",
+      "topic": "nav",
+      "en": "flashing",
+      "de": "blitzend"
+    },
+    {
+      "id": "v-occulting",
+      "topic": "nav",
+      "en": "occulting",
+      "de": "unterbrochen"
+    },
+    {
+      "id": "v-isophase",
+      "topic": "nav",
+      "en": "isophase",
+      "de": "gleichscheinend"
+    },
+    {
+      "id": "v-fixed-light",
+      "topic": "nav",
+      "en": "fixed light",
+      "de": "festes Feuer"
+    },
+    {
+      "id": "v-quick-flash",
+      "topic": "nav",
+      "en": "quick flashing",
+      "de": "schnellblendend"
+    },
+    {
+      "id": "v-group-flash",
+      "topic": "nav",
+      "en": "group flashing",
+      "de": "Gruppenblitzer"
+    },
+    {
+      "id": "v-can-buoy",
+      "topic": "nav",
+      "en": "can buoy",
+      "de": "Bakentonne / Stumpftonne"
+    },
+    {
+      "id": "v-conical-buoy",
+      "topic": "nav",
+      "en": "conical buoy",
+      "de": "Spitztonne"
+    },
+    {
+      "id": "v-spar-buoy",
+      "topic": "nav",
+      "en": "spar buoy",
+      "de": "Spierentonne"
+    },
+    {
+      "id": "p-figures",
+      "topic": "procedure",
+      "en": "figures",
+      "de": "ich gebe die Zahlen",
+      "hint": "Einleitung vor Zahlengruppen"
+    },
+    {
+      "id": "p-all-after",
+      "topic": "procedure",
+      "en": "all after",
+      "de": "alles nach"
+    },
+    {
+      "id": "p-all-before",
+      "topic": "procedure",
+      "en": "all before",
+      "de": "alles vor"
+    },
+    {
+      "id": "p-word-after",
+      "topic": "procedure",
+      "en": "word after",
+      "de": "Wort nach"
+    },
+    {
+      "id": "p-word-before",
+      "topic": "procedure",
+      "en": "word before",
+      "de": "Wort vor"
+    },
+    {
+      "id": "p-cannot",
+      "topic": "procedure",
+      "en": "I cannot comply",
+      "de": "ich kann nicht folgen"
+    },
+    {
+      "id": "p-radio-check",
+      "topic": "procedure",
+      "en": "radio check",
+      "de": "Funküberprüfung"
+    },
+    {
+      "id": "p-stay-on",
+      "topic": "procedure",
+      "en": "stay on this channel",
+      "de": "bleiben Sie auf diesem Kanal"
+    },
+    {
+      "id": "p-ready",
+      "topic": "procedure",
+      "en": "I am ready to receive",
+      "de": "ich bin empfangsbereit"
+    },
+    {
+      "id": "p-readability",
+      "topic": "procedure",
+      "en": "readability",
+      "de": "Verständlichkeit"
+    },
+    {
+      "id": "p-read-one",
+      "topic": "procedure",
+      "en": "readability one",
+      "de": "Verständlichkeit eins",
+      "hint": "unverständlich"
+    },
+    {
+      "id": "p-read-five",
+      "topic": "procedure",
+      "en": "readability five",
+      "de": "Verständlichkeit fünf",
+      "hint": "perfekt verständlich"
+    },
+    {
+      "id": "p-silence",
+      "topic": "procedure",
+      "en": "silence",
+      "de": "Funkstille"
+    },
+    {
+      "id": "p-i-say-again",
+      "topic": "procedure",
+      "en": "I say again",
+      "de": "ich wiederhole"
+    },
+    {
+      "id": "p-speak-slow",
+      "topic": "procedure",
+      "en": "speak slower",
+      "de": "bitte langsamer sprechen"
+    },
+    {
+      "id": "p-correct",
+      "topic": "procedure",
+      "en": "correct",
+      "de": "richtig / korrekt"
+    },
+    {
+      "id": "p-wrong",
+      "topic": "procedure",
+      "en": "wrong",
+      "de": "falsch"
+    },
+    {
+      "id": "p-station-calling",
+      "topic": "procedure",
+      "en": "station calling",
+      "de": "die rufende Funkstelle"
+    },
+    {
+      "id": "p-unknown",
+      "topic": "procedure",
+      "en": "unknown station",
+      "de": "unbekannte Funkstelle"
+    },
+    {
+      "id": "p-go-ahead",
+      "topic": "procedure",
+      "en": "go ahead",
+      "de": "kommen Sie / fahren Sie fort"
+    },
+    {
+      "id": "p-please-advise",
+      "topic": "procedure",
+      "en": "please advise",
+      "de": "bitte teilen Sie mit"
+    },
+    {
+      "id": "p-i-intend",
+      "topic": "procedure",
+      "en": "I intend",
+      "de": "ich beabsichtige"
+    },
+    {
+      "id": "p-i-will",
+      "topic": "procedure",
+      "en": "I will",
+      "de": "ich werde"
+    },
+    {
+      "id": "p-require-pilot",
+      "topic": "procedure",
+      "en": "I require a pilot",
+      "de": "ich benötige einen Lotsen"
+    },
+    {
+      "id": "p-pilot-embarked",
+      "topic": "procedure",
+      "en": "pilot embarked",
+      "de": "Lotse an Bord"
+    },
+    {
+      "id": "p-cleared",
+      "topic": "procedure",
+      "en": "cleared to enter",
+      "de": "Einlaufen genehmigt"
+    },
+    {
+      "id": "p-anchoring",
+      "topic": "procedure",
+      "en": "I am anchoring",
+      "de": "ich gehe vor Anker"
+    },
+    {
+      "id": "p-changing-ch",
+      "topic": "procedure",
+      "en": "I am changing to channel",
+      "de": "ich wechsle auf Kanal"
+    },
+    {
+      "id": "p-no-info",
+      "topic": "procedure",
+      "en": "no information",
+      "de": "keine Angaben"
+    },
+    {
+      "id": "p-question",
+      "topic": "procedure",
+      "en": "QUESTION",
+      "de": "Frage",
+      "hint": "SMCP-Meldungskennwort"
+    },
+    {
+      "id": "vb-embark",
+      "topic": "verbs",
+      "en": "embark",
+      "de": "einschiffen / an Bord gehen"
+    },
+    {
+      "id": "vb-disembark",
+      "topic": "verbs",
+      "en": "disembark",
+      "de": "ausschiffen / von Bord gehen"
+    },
+    {
+      "id": "vb-moor",
+      "topic": "verbs",
+      "en": "moor",
+      "de": "festmachen"
+    },
+    {
+      "id": "vb-unmoor",
+      "topic": "verbs",
+      "en": "unmoor",
+      "de": "losmachen"
+    },
+    {
+      "id": "vb-refloat",
+      "topic": "verbs",
+      "en": "refloat",
+      "de": "flottmachen"
+    },
+    {
+      "id": "vb-jettison",
+      "topic": "verbs",
+      "en": "jettison",
+      "de": "über Bord werfen"
+    },
+    {
+      "id": "vb-keep-clear",
+      "topic": "verbs",
+      "en": "keep clear",
+      "de": "freihalten / Abstand halten"
+    },
+    {
+      "id": "vb-give-way",
+      "topic": "verbs",
+      "en": "give way",
+      "de": "ausweichen"
+    },
+    {
+      "id": "vb-overtake",
+      "topic": "verbs",
+      "en": "overtake",
+      "de": "überholen"
+    },
+    {
+      "id": "vb-stop",
+      "topic": "verbs",
+      "en": "stop",
+      "de": "stoppen"
+    },
+    {
+      "id": "vb-enter",
+      "topic": "verbs",
+      "en": "enter",
+      "de": "einlaufen"
+    },
+    {
+      "id": "vb-leave",
+      "topic": "verbs",
+      "en": "leave",
+      "de": "auslaufen / verlassen"
+    },
+    {
+      "id": "vb-advise",
+      "topic": "verbs",
+      "en": "advise",
+      "de": "raten / mitteilen"
+    },
+    {
+      "id": "vb-intend",
+      "topic": "verbs",
+      "en": "intend",
+      "de": "beabsichtigen"
+    },
+    {
+      "id": "vb-comply",
+      "topic": "verbs",
+      "en": "comply",
+      "de": "befolgen / nachkommen"
+    },
+    {
+      "id": "vb-stand-on",
+      "topic": "verbs",
+      "en": "stand on",
+      "de": "Kurs und Fahrt beibehalten"
+    },
+    {
+      "id": "vb-identify",
+      "topic": "verbs",
+      "en": "identify",
+      "de": "identifizieren"
+    },
+    {
+      "id": "vb-deviate",
+      "topic": "verbs",
+      "en": "deviate",
+      "de": "abweichen"
+    },
+    {
+      "id": "c-white-red",
+      "topic": "colours",
+      "en": "white and red",
+      "de": "weiß-rot"
+    },
+    {
+      "id": "c-black-red",
+      "topic": "colours",
+      "en": "black and red",
+      "de": "schwarz-rot"
+    },
+    {
+      "id": "c-black-white",
+      "topic": "colours",
+      "en": "black and white",
+      "de": "schwarz-weiß"
+    },
+    {
+      "id": "c-red-light",
+      "topic": "colours",
+      "en": "red light",
+      "de": "rotes Licht / rotes Feuer"
+    },
+    {
+      "id": "c-green-light",
+      "topic": "colours",
+      "en": "green light",
+      "de": "grünes Licht / grünes Feuer"
+    },
+    {
+      "id": "c-white-light",
+      "topic": "colours",
+      "en": "white light",
+      "de": "weißes Licht / weißes Feuer"
+    },
+    {
+      "id": "c-yellow-light",
+      "topic": "colours",
+      "en": "yellow light",
+      "de": "gelbes Licht / gelbes Feuer"
+    },
+    {
+      "id": "dir-on-bow",
+      "topic": "directions",
+      "en": "on the bow",
+      "de": "vorlich"
+    },
+    {
+      "id": "dir-on-quarter",
+      "topic": "directions",
+      "en": "on the quarter",
+      "de": "achterlich"
+    },
+    {
+      "id": "dir-port-bow",
+      "topic": "directions",
+      "en": "on the port bow",
+      "de": "vorlich Backbord"
+    },
+    {
+      "id": "dir-stbd-bow",
+      "topic": "directions",
+      "en": "on the starboard bow",
+      "de": "vorlich Steuerbord"
+    },
+    {
+      "id": "dir-port-quarter",
+      "topic": "directions",
+      "en": "on the port quarter",
+      "de": "achterlich Backbord"
+    },
+    {
+      "id": "dir-stbd-quarter",
+      "topic": "directions",
+      "en": "on the starboard quarter",
+      "de": "achterlich Steuerbord"
+    },
+    {
+      "id": "dir-windward",
+      "topic": "directions",
+      "en": "windward",
+      "de": "luvwärts / Luv"
+    },
+    {
+      "id": "dir-leeward",
+      "topic": "directions",
+      "en": "leeward",
+      "de": "leewärts / Lee"
+    },
+    {
+      "id": "dir-abeam-port",
+      "topic": "directions",
+      "en": "abeam to port",
+      "de": "dwars Backbord"
+    },
+    {
+      "id": "dir-abeam-stbd",
+      "topic": "directions",
+      "en": "abeam to starboard",
+      "de": "dwars Steuerbord"
+    },
+    {
+      "id": "dir-fine-bow",
+      "topic": "directions",
+      "en": "fine on the bow",
+      "de": "knapp neben voraus"
+    },
+    {
+      "id": "g-gmdss",
+      "topic": "gmdss",
+      "en": "GMDSS",
+      "de": "weltweites Seenot- und Sicherheitsfunksystem",
+      "hint": "Global Maritime Distress and Safety System"
+    },
+    {
+      "id": "g-vhf",
+      "topic": "gmdss",
+      "en": "VHF",
+      "de": "Ultrakurzwelle / UKW"
+    },
+    {
+      "id": "g-mf",
+      "topic": "gmdss",
+      "en": "MF",
+      "de": "Mittelwelle / MW",
+      "hint": "im GMDSS oft auch Grenzwelle genannt"
+    },
+    {
+      "id": "g-hf",
+      "topic": "gmdss",
+      "en": "HF",
+      "de": "Kurzwelle / KW"
+    },
+    {
+      "id": "g-dsc",
+      "topic": "gmdss",
+      "en": "DSC",
+      "de": "Digitaler Selektivruf"
+    },
+    {
+      "id": "g-epirb",
+      "topic": "gmdss",
+      "en": "EPIRB",
+      "de": "Seenotfunkbake"
+    },
+    {
+      "id": "g-sart",
+      "topic": "gmdss",
+      "en": "SART",
+      "de": "Search-and-Rescue-Radartransponder"
+    },
+    {
+      "id": "g-ais-sart",
+      "topic": "gmdss",
+      "en": "AIS-SART",
+      "de": "AIS-SART"
+    },
+    {
+      "id": "g-navtex",
+      "topic": "gmdss",
+      "en": "NAVTEX",
+      "de": "NAVTEX"
+    },
+    {
+      "id": "g-inmarsat",
+      "topic": "gmdss",
+      "en": "Inmarsat",
+      "de": "Inmarsat / Satellitenfunk"
+    },
+    {
+      "id": "g-inmarsat-c",
+      "topic": "gmdss",
+      "en": "Inmarsat-C",
+      "de": "Inmarsat-C"
+    },
+    {
+      "id": "g-safetynet",
+      "topic": "gmdss",
+      "en": "SafetyNET",
+      "de": "SafetyNET"
+    },
+    {
+      "id": "g-egc",
+      "topic": "gmdss",
+      "en": "EGC",
+      "de": "Enhanced Group Call"
+    },
+    {
+      "id": "g-portable",
+      "topic": "gmdss",
+      "en": "portable VHF",
+      "de": "tragbares UKW-Sprechfunkgerät"
+    },
+    {
+      "id": "g-ais",
+      "topic": "gmdss",
+      "en": "AIS",
+      "de": "Automatisches Identifikationssystem"
+    },
+    {
+      "id": "g-distress-alert",
+      "topic": "gmdss",
+      "en": "distress alert",
+      "de": "Notalarm"
+    },
+    {
+      "id": "g-urgency-alert",
+      "topic": "gmdss",
+      "en": "urgency alert",
+      "de": "Dringlichkeitsalarm"
+    },
+    {
+      "id": "g-safety-alert",
+      "topic": "gmdss",
+      "en": "safety alert",
+      "de": "Sicherheitsalarm"
+    },
+    {
+      "id": "g-ack",
+      "topic": "gmdss",
+      "en": "acknowledgement",
+      "de": "Quittung"
+    },
+    {
+      "id": "g-radio-log",
+      "topic": "gmdss",
+      "en": "radio log",
+      "de": "Funktagebuch"
+    },
+    {
+      "id": "g-battery",
+      "topic": "gmdss",
+      "en": "reserve battery",
+      "de": "Reservebatterie"
+    },
+    {
+      "id": "g-antenna",
+      "topic": "gmdss",
+      "en": "antenna",
+      "de": "Antenne"
+    },
+    {
+      "id": "g-distress-btn",
+      "topic": "gmdss",
+      "en": "distress button",
+      "de": "Nottaste"
+    },
+    {
+      "id": "g-ch70",
+      "topic": "gmdss",
+      "en": "channel seventy",
+      "de": "Kanal siebzig",
+      "hint": "DSC auf UKW"
+    },
+    {
+      "id": "g-dual-watch",
+      "topic": "gmdss",
+      "en": "dual watch",
+      "de": "Doppelwache"
+    },
+    {
+      "id": "g-squelch",
+      "topic": "gmdss",
+      "en": "squelch",
+      "de": "Rauschsperre"
+    },
+    {
+      "id": "g-volume",
+      "topic": "gmdss",
+      "en": "volume",
+      "de": "Lautstärke"
+    },
+    {
+      "id": "g-handset",
+      "topic": "gmdss",
+      "en": "handset",
+      "de": "Hörer / Handapparat"
+    },
+    {
+      "id": "g-high-power",
+      "topic": "gmdss",
+      "en": "high power",
+      "de": "große Sendeleistung",
+      "hint": "auf UKW typisch 25 Watt"
+    },
+    {
+      "id": "g-low-power",
+      "topic": "gmdss",
+      "en": "low power",
+      "de": "kleine Sendeleistung",
+      "hint": "auf UKW typisch 1 Watt"
+    },
+    {
+      "id": "g-test-alert",
+      "topic": "gmdss",
+      "en": "test alert",
+      "de": "Testalarm"
+    },
+    {
+      "id": "g-all-ships",
+      "topic": "gmdss",
+      "en": "all ships call",
+      "de": "Anruf an alle Schiffe"
+    },
+    {
+      "id": "g-individual",
+      "topic": "gmdss",
+      "en": "individual call",
+      "de": "Einzelruf"
+    },
+    {
+      "id": "g-group-call",
+      "topic": "gmdss",
+      "en": "group call",
+      "de": "Gruppenruf"
+    },
+    {
+      "id": "g-area-call",
+      "topic": "gmdss",
+      "en": "geographic area call",
+      "de": "Gebietscall"
+    },
+    {
+      "id": "g-watch",
+      "topic": "gmdss",
+      "en": "watchkeeping",
+      "de": "Hörwache"
+    },
+    {
+      "id": "g-continuous",
+      "topic": "gmdss",
+      "en": "continuous watch",
+      "de": "ununterbrochene Hörwache"
+    },
+    {
+      "id": "g-sea-a1",
+      "topic": "gmdss",
+      "en": "sea area A1",
+      "de": "Seegebiet A1"
+    },
+    {
+      "id": "g-sea-a2",
+      "topic": "gmdss",
+      "en": "sea area A2",
+      "de": "Seegebiet A2"
+    },
+    {
+      "id": "g-sea-a3",
+      "topic": "gmdss",
+      "en": "sea area A3",
+      "de": "Seegebiet A3"
+    },
+    {
+      "id": "g-sea-a4",
+      "topic": "gmdss",
+      "en": "sea area A4",
+      "de": "Seegebiet A4"
+    },
+    {
+      "id": "g-navarea",
+      "topic": "gmdss",
+      "en": "NAVAREA",
+      "de": "NAVAREA / Seewarngebiet"
+    },
+    {
+      "id": "g-msi",
+      "topic": "gmdss",
+      "en": "maritime safety information",
+      "de": "maritime Sicherheitsinformationen"
+    },
+    {
+      "id": "g-cospas",
+      "topic": "gmdss",
+      "en": "COSPAS-SARSAT",
+      "de": "COSPAS-SARSAT"
+    },
+    {
+      "id": "g-solas",
+      "topic": "gmdss",
+      "en": "SOLAS",
+      "de": "SOLAS",
+      "hint": "Internationales Übereinkommen zum Schutz des menschlichen Lebens auf See"
+    },
+    {
+      "id": "g-power-supply",
+      "topic": "gmdss",
+      "en": "power supply",
+      "de": "Stromversorgung"
+    },
+    {
+      "id": "g-tx-power",
+      "topic": "gmdss",
+      "en": "transmitting power",
+      "de": "Sendeleistung"
+    },
+    {
+      "id": "g-cancel-dsc",
+      "topic": "gmdss",
+      "en": "cancellation of a distress alert",
+      "de": "Aufhebung eines Notalarms"
+    },
+    {
+      "id": "g-routine-call",
+      "topic": "gmdss",
+      "en": "routine call",
+      "de": "Routine-Anruf"
+    },
+    {
+      "id": "g-pos-report",
+      "topic": "gmdss",
+      "en": "position report",
+      "de": "Positionsmeldung"
+    },
+    {
+      "id": "g-dsc-watch",
+      "topic": "gmdss",
+      "en": "DSC watch",
+      "de": "DSC-Wache"
+    },
+    {
+      "id": "g-navtex-station",
+      "topic": "gmdss",
+      "en": "NAVTEX station",
+      "de": "NAVTEX-Sender"
+    },
+    {
+      "id": "g-navtex-msg",
+      "topic": "gmdss",
+      "en": "NAVTEX message",
+      "de": "NAVTEX-Meldung"
+    },
+    {
+      "id": "g-gps-input",
+      "topic": "gmdss",
+      "en": "GPS input",
+      "de": "GPS-Eingang"
+    },
+    {
+      "id": "r-sar",
+      "topic": "sar",
+      "en": "search and rescue",
+      "de": "Suche und Rettung"
+    },
+    {
+      "id": "r-search",
+      "topic": "sar",
+      "en": "search",
+      "de": "Suche"
+    },
+    {
+      "id": "r-pattern",
+      "topic": "sar",
+      "en": "search pattern",
+      "de": "Suchmuster"
+    },
+    {
+      "id": "r-expanding",
+      "topic": "sar",
+      "en": "expanding square search",
+      "de": "Suche in sich erweiternden Quadraten"
+    },
+    {
+      "id": "r-sector",
+      "topic": "sar",
+      "en": "sector search",
+      "de": "Sektorsuche"
+    },
+    {
+      "id": "r-parallel",
+      "topic": "sar",
+      "en": "parallel track search",
+      "de": "Suche in parallelen Bahnen"
+    },
+    {
+      "id": "r-survivor",
+      "topic": "sar",
+      "en": "survivor",
+      "de": "Überlebender"
+    },
+    {
+      "id": "r-piw",
+      "topic": "sar",
+      "en": "person in the water",
+      "de": "Person im Wasser"
+    },
+    {
+      "id": "r-lsa",
+      "topic": "sar",
+      "en": "life-saving appliances",
+      "de": "Rettungsmittel"
+    },
+    {
+      "id": "r-parachute",
+      "topic": "sar",
+      "en": "rocket parachute flare",
+      "de": "rote Fallschirmrakete"
+    },
+    {
+      "id": "r-hand-flare",
+      "topic": "sar",
+      "en": "red hand flare",
+      "de": "rote Handfackel"
+    },
+    {
+      "id": "r-orange-smoke",
+      "topic": "sar",
+      "en": "orange smoke signal",
+      "de": "orangefarbenes Rauchsignal"
+    },
+    {
+      "id": "r-dye",
+      "topic": "sar",
+      "en": "dye marker",
+      "de": "Farbmarker"
+    },
+    {
+      "id": "r-heli",
+      "topic": "sar",
+      "en": "rescue helicopter",
+      "de": "Rettungshubschrauber"
+    },
+    {
+      "id": "r-winch",
+      "topic": "sar",
+      "en": "winch",
+      "de": "Winsch"
+    },
+    {
+      "id": "r-hoist",
+      "topic": "sar",
+      "en": "hoist",
+      "de": "Aufwinchen / Winschverfahren"
+    },
+    {
+      "id": "r-rescue-boat",
+      "topic": "sar",
+      "en": "rescue boat",
+      "de": "Bereitschaftsboot",
+      "hint": "SOLAS: nicht dasselbe wie Rettungsboot (lifeboat)"
+    },
+    {
+      "id": "r-search-area",
+      "topic": "sar",
+      "en": "search area",
+      "de": "Suchgebiet"
+    },
+    {
+      "id": "r-datum",
+      "topic": "sar",
+      "en": "search datum",
+      "de": "Suchausgangspunkt"
+    },
+    {
+      "id": "r-osc",
+      "topic": "sar",
+      "en": "on-scene coordinator",
+      "de": "Einsatzleiter vor Ort"
+    },
+    {
+      "id": "r-aircraft",
+      "topic": "sar",
+      "en": "SAR aircraft",
+      "de": "Such- und Rettungsflugzeug"
+    },
+    {
+      "id": "r-sitrep",
+      "topic": "sar",
+      "en": "SITREP",
+      "de": "Lagemeldung"
+    },
+    {
+      "id": "r-survival-craft",
+      "topic": "sar",
+      "en": "survival craft",
+      "de": "Überlebensfahrzeug"
+    },
+    {
+      "id": "r-lss",
+      "topic": "sar",
+      "en": "life-saving signals",
+      "de": "Rettungssignale"
+    },
+    {
+      "id": "r-whistle",
+      "topic": "sar",
+      "en": "whistle",
+      "de": "Pfeife"
+    },
+    {
+      "id": "r-pyro",
+      "topic": "sar",
+      "en": "pyrotechnics",
+      "de": "pyrotechnische Signale"
+    },
+    {
+      "id": "r-rcc",
+      "topic": "sar",
+      "en": "rescue coordination centre",
+      "de": "Rettungsleitstelle"
+    },
+    {
+      "id": "r-pickup",
+      "topic": "sar",
+      "en": "pick up survivors",
+      "de": "Überlebende aufnehmen"
+    },
+    {
+      "id": "r-ditching",
+      "topic": "sar",
+      "en": "ditching",
+      "de": "Notwasserung"
+    },
+    {
+      "id": "r-on-scene",
+      "topic": "sar",
+      "en": "on scene",
+      "de": "am Einsatzort / vor Ort"
+    },
+    {
+      "id": "r-assistance-ok",
+      "topic": "sar",
+      "en": "assistance rendered",
+      "de": "Hilfe geleistet"
+    },
+    {
+      "id": "r-search-neg",
+      "topic": "sar",
+      "en": "search negative",
+      "de": "Suche ohne Erfolg"
+    },
+    {
+      "id": "r-life-buoy",
+      "topic": "sar",
+      "en": "lifebuoy",
+      "de": "Rettungsring"
+    },
+    {
+      "id": "r-immersion-suit",
+      "topic": "sar",
+      "en": "immersion suit",
+      "de": "Überlebensanzug"
+    },
+    {
+      "id": "r-tpa",
+      "topic": "sar",
+      "en": "thermal protective aid",
+      "de": "thermische Schutzhilfe"
+    },
+    {
+      "id": "x-fire",
+      "topic": "damage",
+      "en": "fire",
+      "de": "Feuer / Brand"
+    },
+    {
+      "id": "x-fire-engine",
+      "topic": "damage",
+      "en": "fire in the engine room",
+      "de": "Feuer im Maschinenraum"
+    },
+    {
+      "id": "x-fire-acc",
+      "topic": "damage",
+      "en": "fire in the accommodation",
+      "de": "Feuer in der Unterkunft"
+    },
+    {
+      "id": "x-fire-galley",
+      "topic": "damage",
+      "en": "fire in the galley",
+      "de": "Feuer in der Kombüse"
+    },
+    {
+      "id": "x-flood-engine",
+      "topic": "damage",
+      "en": "flooding in the engine room",
+      "de": "Wassereinbruch im Maschinenraum"
+    },
+    {
+      "id": "x-leakage",
+      "topic": "damage",
+      "en": "leakage",
+      "de": "Leckage / Undichtigkeit"
+    },
+    {
+      "id": "x-list-port",
+      "topic": "damage",
+      "en": "listing to port",
+      "de": "Schlagseite nach Backbord"
+    },
+    {
+      "id": "x-list-stbd",
+      "topic": "damage",
+      "en": "listing to starboard",
+      "de": "Schlagseite nach Steuerbord"
+    },
+    {
+      "id": "x-trim",
+      "topic": "damage",
+      "en": "trim",
+      "de": "Trimm"
+    },
+    {
+      "id": "x-damage",
+      "topic": "damage",
+      "en": "damage",
+      "de": "Schaden / Beschädigung"
+    },
+    {
+      "id": "x-damage-control",
+      "topic": "damage",
+      "en": "damage control",
+      "de": "Schadensabwehr"
+    },
+    {
+      "id": "x-bilge-pump",
+      "topic": "damage",
+      "en": "bilge pump",
+      "de": "Lenzpumpe"
+    },
+    {
+      "id": "x-bilge",
+      "topic": "damage",
+      "en": "bilge",
+      "de": "Bilge"
+    },
+    {
+      "id": "x-watertight",
+      "topic": "damage",
+      "en": "watertight door",
+      "de": "wasserdichte Tür"
+    },
+    {
+      "id": "x-portable-pump",
+      "topic": "damage",
+      "en": "portable pump",
+      "de": "tragbare Pumpe"
+    },
+    {
+      "id": "x-foam",
+      "topic": "damage",
+      "en": "foam extinguisher",
+      "de": "Schaumlöscher"
+    },
+    {
+      "id": "x-co2",
+      "topic": "damage",
+      "en": "CO2 smothering",
+      "de": "Kohlendioxid-Löschanlage"
+    },
+    {
+      "id": "x-extinguisher",
+      "topic": "damage",
+      "en": "fire extinguisher",
+      "de": "Feuerlöscher"
+    },
+    {
+      "id": "x-smoke",
+      "topic": "damage",
+      "en": "smoke",
+      "de": "Rauch"
+    },
+    {
+      "id": "x-heat",
+      "topic": "damage",
+      "en": "heat",
+      "de": "Hitze"
+    },
+    {
+      "id": "x-hole",
+      "topic": "damage",
+      "en": "hole in the hull",
+      "de": "Loch im Rumpf"
+    },
+    {
+      "id": "x-salvage",
+      "topic": "damage",
+      "en": "salvage",
+      "de": "Bergung"
+    },
+    {
+      "id": "x-stability",
+      "topic": "damage",
+      "en": "stability",
+      "de": "Stabilität"
+    },
+    {
+      "id": "x-freeboard",
+      "topic": "damage",
+      "en": "freeboard",
+      "de": "Freibord"
+    },
+    {
+      "id": "x-crack",
+      "topic": "damage",
+      "en": "crack",
+      "de": "Riss"
+    },
+    {
+      "id": "x-collision-dmg",
+      "topic": "damage",
+      "en": "collision damage",
+      "de": "Kollisionsschaden"
+    },
+    {
+      "id": "x-fire-party",
+      "topic": "damage",
+      "en": "fire party",
+      "de": "Brandbekämpfungstrupp"
+    },
+    {
+      "id": "x-engine-room",
+      "topic": "damage",
+      "en": "engine room",
+      "de": "Maschinenraum"
+    },
+    {
+      "id": "x-accommodation",
+      "topic": "damage",
+      "en": "accommodation",
+      "de": "Unterkunft / Wohnräume"
+    },
+    {
+      "id": "x-pumping",
+      "topic": "damage",
+      "en": "pumping",
+      "de": "lenzen / pumpen"
+    },
+    {
+      "id": "x-flooded",
+      "topic": "damage",
+      "en": "flooded",
+      "de": "geflutet"
+    },
+    {
+      "id": "x-blackout",
+      "topic": "damage",
+      "en": "blackout",
+      "de": "Stromausfall"
+    },
+    {
+      "id": "x-generator",
+      "topic": "damage",
+      "en": "generator",
+      "de": "Generator"
+    },
+    {
+      "id": "k-cargo",
+      "topic": "cargo",
+      "en": "cargo",
+      "de": "Ladung"
+    },
+    {
+      "id": "k-dangerous",
+      "topic": "cargo",
+      "en": "dangerous goods",
+      "de": "gefährliche Güter"
+    },
+    {
+      "id": "k-imo-class",
+      "topic": "cargo",
+      "en": "IMO class",
+      "de": "IMO-Klasse"
+    },
+    {
+      "id": "k-oil",
+      "topic": "cargo",
+      "en": "oil",
+      "de": "Öl"
+    },
+    {
+      "id": "k-spill",
+      "topic": "cargo",
+      "en": "oil spill",
+      "de": "Ölunfall"
+    },
+    {
+      "id": "k-pollution",
+      "topic": "cargo",
+      "en": "pollution",
+      "de": "Meeresverschmutzung"
+    },
+    {
+      "id": "k-garbage",
+      "topic": "cargo",
+      "en": "garbage",
+      "de": "Müll / Schiffsmüll"
+    },
+    {
+      "id": "k-bunkers",
+      "topic": "cargo",
+      "en": "bunkers",
+      "de": "Bunker / Treibstoff"
+    },
+    {
+      "id": "k-diesel",
+      "topic": "cargo",
+      "en": "diesel oil",
+      "de": "Dieselöl"
+    },
+    {
+      "id": "k-petrol",
+      "topic": "cargo",
+      "en": "petrol",
+      "de": "Benzin"
+    },
+    {
+      "id": "k-gas",
+      "topic": "cargo",
+      "en": "gas",
+      "de": "Gas"
+    },
+    {
+      "id": "k-lpg",
+      "topic": "cargo",
+      "en": "LPG",
+      "de": "Flüssiggas"
+    },
+    {
+      "id": "k-container",
+      "topic": "cargo",
+      "en": "container",
+      "de": "Container"
+    },
+    {
+      "id": "k-deck-cargo",
+      "topic": "cargo",
+      "en": "deck cargo",
+      "de": "Decklast"
+    },
+    {
+      "id": "k-ballast",
+      "topic": "cargo",
+      "en": "ballast",
+      "de": "Ballast"
+    },
+    {
+      "id": "k-fuel",
+      "topic": "cargo",
+      "en": "fuel oil",
+      "de": "Heizöl / Treibstoff"
+    },
+    {
+      "id": "k-marpol",
+      "topic": "cargo",
+      "en": "MARPOL",
+      "de": "MARPOL",
+      "hint": "Internationales Übereinkommen zur Verhütung der Meeresverschmutzung"
+    },
+    {
+      "id": "k-hazardous",
+      "topic": "cargo",
+      "en": "hazardous cargo",
+      "de": "Gefahrgut"
+    },
+    {
+      "id": "k-lost-cargo",
+      "topic": "cargo",
+      "en": "lost cargo",
+      "de": "verlorene Ladung"
+    },
+    {
+      "id": "k-containers-ob",
+      "topic": "cargo",
+      "en": "containers overboard",
+      "de": "Container über Bord"
+    },
+    {
+      "id": "k-oil-slick",
+      "topic": "cargo",
+      "en": "oil slick",
+      "de": "Ölteppich"
+    },
+    {
+      "id": "k-chemicals",
+      "topic": "cargo",
+      "en": "chemicals",
+      "de": "Chemikalien"
+    },
+    {
+      "id": "k-dumping",
+      "topic": "cargo",
+      "en": "dumping",
+      "de": "Einleiten / Einbringen"
+    },
+    {
+      "id": "k-sopep",
+      "topic": "cargo",
+      "en": "SOPEP",
+      "de": "Ölnotfallplan / SOPEP"
+    },
+    {
+      "id": "k-manifest",
+      "topic": "cargo",
+      "en": "cargo manifest",
+      "de": "Ladungsmanifest"
+    },
+    {
+      "id": "k-refuge",
+      "topic": "cargo",
+      "en": "port of refuge",
+      "de": "Nothafen"
+    },
+    {
+      "id": "k-jettison-cargo",
+      "topic": "cargo",
+      "en": "jettison of cargo",
+      "de": "Seewurf der Ladung"
     }
   ]
 }

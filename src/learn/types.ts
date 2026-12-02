@@ -36,6 +36,9 @@ export type VocabProgress = {
   ok?: number;
   bad?: number;
   weak?: boolean;
+  box?: number;
+  due?: number;
+  last?: number;
 };
 
 export type BookSection = {

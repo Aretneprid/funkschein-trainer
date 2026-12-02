@@ -598,6 +598,14 @@ VOCAB: list[dict] = [
 
 import json
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vocab_extra import EXTRA_TOPICS, EXTRA_VOCAB
+
+VOCAB_TOPICS += EXTRA_TOPICS
+VOCAB += EXTRA_VOCAB
+
 
 ROOT = Path(__file__).resolve().parents[1]
 LEARN = ROOT / "src" / "learn"

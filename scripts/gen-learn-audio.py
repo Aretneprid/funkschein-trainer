@@ -67,6 +67,7 @@ EN_WORD = {
     "ETD": "E T D",
     "MMSI": "M M S I",
     "AIS": "A I S",
+    "AIS-SART": "A I S Sart",
     "INTERCO": "Interco",
     "MRCC": "M R C C",
     "DSC": "D S C",
@@ -78,6 +79,33 @@ EN_WORD = {
     "NX": "N X",
     "LT": "L T",
     "SOLAS": "Solas",
+    "GPS": "G P S",
+    "GNSS": "G N S S",
+    "ECDIS": "Ecdis",
+    "IALA": "I A L A",
+    "RACON": "Racon",
+    "VHF": "V H F",
+    "MF": "M F",
+    "HF": "H F",
+    "EGC": "E G C",
+    "MSI": "M S I",
+    "NAVAREA": "Nav-area",
+    "MEDEVAC": "Medevac",
+    "SITREP": "Sit-rep",
+    "COSPAS-SARSAT": "Cospas Sar-sat",
+    "INMARSAT": "Inmarsat",
+    "INMARSAT-C": "Inmarsat C",
+    "SAFETYNET": "Safety-net",
+    "MARPOL": "Marpol",
+    "SOPEP": "Sopep",
+    "IMO": "I M O",
+    "LPG": "L P G",
+    "CO2": "C O 2",
+    "SAR": "S A R",
+    "RCC": "R C C",
+    "OSC": "O S C",
+    "TSS": "T S S",
+    "COLREG": "Colreg",
 }
 
 DE_PHRASE = [
@@ -263,17 +291,23 @@ def main() -> int:
     if not MODEL.exists() or not VOICES.exists():
         print("Missing Kokoro model files", MODEL, VOICES, file=sys.stderr)
         return 1
-    if not PIPER_MODEL.exists():
+    only_pre = {x.strip() for x in args.only.split(",") if x.strip()}
+    want_dict_pre = (not only_pre) or ("dict" in only_pre) or any(d["id"] in only_pre for d in DICTATIONS)
+    if want_dict_pre and not PIPER_MODEL.exists():
         print("Missing Piper German model", PIPER_MODEL, file=sys.stderr)
         return 1
 
     from kokoro_onnx import Kokoro
-    from piper import PiperVoice
-    from piper.config import SynthesisConfig
 
     k = Kokoro(str(MODEL), str(VOICES))
     lang = "en-gb" if VOICE.startswith("b") else "en-us"
-    piper = PiperVoice.load(str(PIPER_MODEL))
+    piper = None
+    SynthesisConfig = None
+    if want_dict_pre:
+        from piper import PiperVoice
+        from piper.config import SynthesisConfig as _SC
+        SynthesisConfig = _SC
+        piper = PiperVoice.load(str(PIPER_MODEL))
     WAV.mkdir(parents=True, exist_ok=True)
     DICT_OUT.mkdir(parents=True, exist_ok=True)
     VOCAB_OUT.mkdir(parents=True, exist_ok=True)

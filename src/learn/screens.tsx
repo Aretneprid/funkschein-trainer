@@ -4,6 +4,7 @@ import {
   Input,
   Segmented,
   Status,
+  Toggle,
   useEffect,
   useGrokTheme,
   useMemo,
@@ -12,7 +13,7 @@ import {
 import type { CSSProperties, ReactNode } from "../canvas";
 import { unlockAudio, playDictation, playVocabClip, stopClip } from "../mediaAudio";
 import { DICT_SOURCES, dictationById, dictationsFor } from "./dictations";
-import { VOCAB, VOCAB_SOURCES, VOCAB_TOPICS, vocabInTopic } from "./vocab";
+import { VOCAB, VOCAB_SOURCES, VOCAB_CONTENT_TOPICS, VOCAB_TOPICS, MIXED_TOPIC_ID, vocabInTopic, vocabTopicTitle } from "./vocab";
 import { chaptersFor, chapterById, allIndex, searchBook } from "./handbook";
 import { wordDiff, typedMatches } from "./diff";
 import {
@@ -23,7 +24,13 @@ import {
   patchVocab,
   recordVocabAnswer,
   starLabel,
+  loadVocabSettings,
+  saveVocabSettings,
+  vocabDueStats,
+  isDue,
+  isUnseen,
 } from "./progress";
+import type { VocabSettings, VocabDir } from "./progress";
 import type { Cert, Dictation, Star, VocabEntry } from "./types";
 
 function txt(t: ReturnType<typeof useGrokTheme>, style: "heading3" | "body1" | "body2" | "subtext" | "label", color: string, weight?: number): CSSProperties {
@@ -287,23 +294,36 @@ export function VocabHome({ onOpen, onQuiz }: { onOpen: (topic: string) => void;
   const t = useGrokTheme();
   const [prog, setProg] = useState(loadVocabProg);
   useEffect(() => { setProg(loadVocabProg()); }, []);
+  const allStats = vocabDueStats(VOCAB.map((e) => e.id));
   return (
     <Area>
       <Callout lead="SRC-Sprachteil" tone="info">
-        Thematischer Wortschatz für den englischen Seefunk, zum Durchsehen und als Quiz in beide Richtungen. Tippe auf das Lautsprecher-Zeichen, um die englische Aussprache zu hören (gebündelte Aufnahme, normale Geschwindigkeit).
+        Erweiterter Themenwortschatz für den englischen Seefunk: längere Runden, beide Richtungen, Hörverstehen und Wiederholung falscher Wörter. Tippe auf ▶︎ EN, um die englische Aussprache zu hören.
       </Callout>
-      <span style={txt(t, "subtext", t.text.tertiary)}>{VOCAB.length} Einträge in {VOCAB_TOPICS.length} Themen · {VOCAB_SOURCES}</span>
-      {VOCAB_TOPICS.map((tp) => {
+      <span style={txt(t, "subtext", t.text.tertiary)}>{VOCAB.length} Einträge in {VOCAB_CONTENT_TOPICS.length} Themen · {allStats.unseen} noch neu, {allStats.due} fällig, {allStats.weak} schwach · {VOCAB_SOURCES}</span>
+      <div style={{ background: t.bg.elevated, border: "1px solid " + t.border.default, borderRadius: t.radius.lg, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div>
+          <div style={txt(t, "body1", t.text.primary, t.weight.semibold)}>Alle Themen gemischt</div>
+          <div style={txt(t, "subtext", t.text.secondary)}>
+            {VOCAB.length} Wörter aus allen Themen · ideal für längere Sessions und Wiederholung
+          </div>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <Button label="Liste" onClick={() => onOpen(MIXED_TOPIC_ID)} />
+          <Button label="Quiz" variant="primary" onClick={() => onQuiz(MIXED_TOPIC_ID)} />
+        </div>
+      </div>
+      {VOCAB_CONTENT_TOPICS.map((tp) => {
         const entries = vocabInTopic(tp.id);
         const rated = entries.filter((e) => prog[e.id]?.stars);
-        const weak = entries.filter((e) => prog[e.id]?.weak || prog[e.id]?.stars === 1);
+        const st = vocabDueStats(entries.map((e) => e.id));
         const avg = rated.length ? rated.reduce((s, e) => s + (prog[e.id].stars || 0), 0) / rated.length : 0;
         return (
           <div key={tp.id} style={{ background: t.bg.elevated, border: "1px solid " + t.border.default, borderRadius: t.radius.lg, padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
             <div>
               <div style={txt(t, "body1", t.text.primary, t.weight.semibold)}>{tp.title}</div>
               <div style={txt(t, "subtext", t.text.secondary)}>
-                {entries.length} Wörter · {rated.length} bewertet{rated.length ? " · Schnitt " + avg.toFixed(1) + " ★" : ""}{weak.length ? " · " + weak.length + " schwach" : ""}
+                {entries.length} Wörter · {st.unseen} neu · {st.due} fällig{st.weak ? " · " + st.weak + " schwach" : ""}{rated.length ? " · Schnitt " + avg.toFixed(1) + " ★" : ""}
               </div>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -317,35 +337,51 @@ export function VocabHome({ onOpen, onQuiz }: { onOpen: (topic: string) => void;
   );
 }
 
-function Hear({ id }: { id: string }) {
+function Hear({ id, auto }: { id: string; auto?: boolean }) {
   const [fail, setFail] = useState(false);
+  const play = () => {
+    unlockAudio();
+    setFail(false);
+    playVocabClip(id).then((res) => { if (res !== "ok") setFail(true); });
+  };
+  useEffect(() => {
+    if (!auto) return;
+    play();
+    return () => { stopClip(); };
+  }, [id, auto]);
   return (
     <Button
       label={fail ? "Kein Audio" : "▶︎ EN"}
       variant="quiet"
-      onClick={() => {
-        unlockAudio();
-        setFail(false);
-        playVocabClip(id).then((res) => { if (res !== "ok") setFail(true); });
-      }}
+      onClick={play}
     />
   );
 }
 
 export function VocabBrowse({ topicId, onQuiz }: { topicId: string; onQuiz: () => void }) {
   const t = useGrokTheme();
-  const topic = VOCAB_TOPICS.find((x) => x.id === topicId);
+  const topicTitle = vocabTopicTitle(topicId);
   const entries = vocabInTopic(topicId);
   const [prog, setProg] = useState(loadVocabProg);
   const [onlyWeak, setOnlyWeak] = useState(false);
-  const shown = onlyWeak ? entries.filter((e) => prog[e.id]?.weak || prog[e.id]?.stars === 1) : entries;
-  if (!topic) return <Status tone="danger">Thema nicht gefunden.</Status>;
+  const [filter, setFilter] = useState<string>("all");
+  const base = topicId === MIXED_TOPIC_ID && filter !== "all" ? entries.filter((e) => e.topic === filter) : entries;
+  const shown = onlyWeak ? base.filter((e) => prog[e.id]?.weak || prog[e.id]?.stars === 1) : base;
+  if (!VOCAB_TOPICS.some((x) => x.id === topicId)) return <Status tone="danger">Thema nicht gefunden.</Status>;
   return (
     <Area>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <Button label="Quiz zu diesem Thema" variant="primary" onClick={onQuiz} />
         <Button label={onlyWeak ? "Alle zeigen" : "Nur schwache"} onClick={() => setOnlyWeak(!onlyWeak)} />
       </div>
+      {topicId === MIXED_TOPIC_ID ? (
+        <Segmented
+          options={[{ value: "all", label: "Alle Themen" }, ...VOCAB_CONTENT_TOPICS.map((tp) => ({ value: tp.id, label: tp.title }))]}
+          value={filter}
+          onChange={setFilter}
+        />
+      ) : null}
+      <span style={txt(t, "subtext", t.text.tertiary)}>{shown.length} von {base.length} in „{topicTitle}“</span>
       {shown.map((e) => (
         <div key={e.id} style={{ background: t.bg.elevated, border: "1px solid " + t.border.default, borderRadius: t.radius.md, padding: 10, display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -354,90 +390,179 @@ export function VocabBrowse({ topicId, onQuiz }: { topicId: string; onQuiz: () =
           </div>
           <span style={txt(t, "body2", t.text.secondary)}>{e.de}</span>
           {e.hint ? <span style={txt(t, "subtext", t.text.tertiary)}>{e.hint}</span> : null}
+          {topicId === MIXED_TOPIC_ID ? <span style={txt(t, "subtext", t.text.tertiary)}>{vocabTopicTitle(e.topic)}</span> : null}
           <StarRow value={prog[e.id]?.stars} onChange={(s) => setProg(patchVocab(e.id, { stars: s, weak: s === 1 }))} />
         </div>
       ))}
-      {shown.length === 0 ? <Status tone="neutral">Keine schwachen Wörter in diesem Thema.</Status> : null}
+      {shown.length === 0 ? <Status tone="neutral">{onlyWeak ? "Keine schwachen Wörter in dieser Auswahl." : "Keine Einträge."}</Status> : null}
     </Area>
   );
 }
 
+type QuizCard = { entry: VocabEntry; dir: "en-de" | "de-en" };
+
+function shuffleArr<T>(list: T[]): T[] {
+  return list.slice().sort(() => Math.random() - 0.5);
+}
+
+function pickDir(setting: VocabDir): "en-de" | "de-en" {
+  if (setting === "mix") return Math.random() < 0.5 ? "en-de" : "de-en";
+  return setting;
+}
+
+function buildVocabQueue(pool: VocabEntry[], settings: VocabSettings): QuizCard[] {
+  const now = Date.now();
+  const prog = loadVocabProg();
+  let source = pool.slice();
+  if (settings.onlyDue) {
+    const filtered = source.filter((e) => isDue(prog[e.id], now));
+    if (filtered.length) source = filtered;
+  }
+  if (settings.dueFirst) {
+    const unseen = shuffleArr(source.filter((e) => isUnseen(prog[e.id])));
+    const due = shuffleArr(source.filter((e) => !isUnseen(prog[e.id]) && isDue(prog[e.id], now)));
+    const rest = shuffleArr(source.filter((e) => !isUnseen(prog[e.id]) && !isDue(prog[e.id], now)));
+    source = unseen.concat(due, rest);
+  } else {
+    source = shuffleArr(source);
+  }
+  const n = settings.length === "all" ? source.length : Math.min(parseInt(settings.length, 10) || 20, source.length);
+  return source.slice(0, n).map((entry) => ({ entry, dir: pickDir(settings.dir) }));
+}
+
 export function VocabQuiz({ topicId }: { topicId: string }) {
   const t = useGrokTheme();
-  const topic = VOCAB_TOPICS.find((x) => x.id === topicId);
+  const topicTitle = vocabTopicTitle(topicId);
   const pool = vocabInTopic(topicId);
-  const [dir, setDir] = useState<"en-de" | "de-en">("en-de");
-  const [mode, setMode] = useState<"mc" | "type">("mc");
-  const [queue, setQueue] = useState<VocabEntry[]>([]);
+  const [settings, setSettings] = useState<VocabSettings>(loadVocabSettings);
+  const [phase, setPhase] = useState<"setup" | "ask" | "done">("setup");
+  const [queue, setQueue] = useState<QuizCard[]>([]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
-  const [okCount, setOkCount] = useState(0);
+  const [firstOk, setFirstOk] = useState(0);
+  const [review, setReview] = useState<QuizCard[]>([]);
   const [done, setDone] = useState(false);
   const [choices, setChoices] = useState<string[]>([]);
+  const [reviewing, setReviewing] = useState(false);
+  const [originalLen, setOriginalLen] = useState(0);
 
-  const shuffle = (list: VocabEntry[]) => list.slice().sort(() => Math.random() - 0.5);
+  const patchSet = (partial: Partial<VocabSettings>) => {
+    const next = { ...settings, ...partial };
+    setSettings(next);
+    saveVocabSettings(next);
+  };
 
-  const start = (d = dir, m = mode) => {
-    const q = shuffle(pool).slice(0, Math.min(10, pool.length));
+  const start = (s = settings, only?: VocabEntry[]) => {
+    const q = only && only.length ? only.map((entry) => ({ entry, dir: pickDir(s.dir) })) : buildVocabQueue(pool, s);
     setQueue(q);
     setI(0);
     setPicked(null);
     setTyped("");
-    setOkCount(0);
+    setFirstOk(0);
+    setReview([]);
     setDone(false);
-    if (q[0]) setChoices(makeChoices(q[0], d, pool));
+    setReviewing(false);
+    setOriginalLen(q.length);
+    setPhase(q.length ? "ask" : "setup");
+    if (q[0]) setChoices(makeChoices(q[0].entry, q[0].dir, pool));
   };
 
-  useEffect(() => { start(); }, [topicId]);
+  useEffect(() => {
+    setPhase("setup");
+    setQueue([]);
+    setDone(false);
+    setSettings(loadVocabSettings());
+  }, [topicId]);
 
   const cur = queue[i];
-  const prompt = cur ? (dir === "en-de" ? cur.en : cur.de) : "";
-  const expected = cur ? (dir === "en-de" ? cur.de : cur.en) : "";
+  const dir = cur ? cur.dir : "en-de";
+  const listen = settings.listen;
+  const hideEn = listen;
+  const prompt = cur ? (dir === "en-de" ? (hideEn ? "Was bedeutet das?" : cur.entry.en) : cur.entry.de) : "";
+  const expected = cur ? (dir === "en-de" ? cur.entry.de : cur.entry.en) : "";
+  const mode = settings.answer;
 
   const finishAnswer = (correct: boolean) => {
     if (!cur) return;
-    recordVocabAnswer(cur.id, correct);
-    if (correct) setOkCount((n) => n + 1);
+    recordVocabAnswer(cur.entry.id, correct);
+    if (correct && !reviewing) setFirstOk((n) => n + 1);
+    if (!correct && settings.repeatWrong) setReview((rs) => rs.concat([cur]));
   };
 
   const goNext = () => {
-    if (i + 1 >= queue.length) setDone(true);
-    else {
+    if (i + 1 < queue.length) {
       const n = i + 1;
       setI(n);
       setPicked(null);
       setTyped("");
-      setChoices(makeChoices(queue[n], dir, pool));
+      setChoices(makeChoices(queue[n].entry, queue[n].dir, pool));
+      return;
     }
+    if (settings.repeatWrong && review.length) {
+      const next = shuffleArr(review);
+      setQueue(next);
+      setI(0);
+      setReview([]);
+      setReviewing(true);
+      setPicked(null);
+      setTyped("");
+      setChoices(makeChoices(next[0].entry, next[0].dir, pool));
+      return;
+    }
+    setDone(true);
+    setPhase("done");
   };
 
-  if (!topic) return <Status tone="danger">Thema nicht gefunden.</Status>;
-  if (!cur && !done) return <Status tone="neutral">Quiz wird vorbereitet …</Status>;
+  if (!VOCAB_TOPICS.some((x) => x.id === topicId)) return <Status tone="danger">Thema nicht gefunden.</Status>;
 
-  if (done) {
+  if (phase === "setup" || (!cur && !done)) {
+    const st = vocabDueStats(pool.map((e) => e.id));
+    const preview = settings.length === "all" ? pool.length : Math.min(parseInt(settings.length, 10) || 20, pool.length);
     return (
       <Area>
-        <div style={txt(t, "heading3", t.text.primary, t.weight.semibold)}>Runde beendet</div>
-        <Status tone={okCount >= Math.ceil(queue.length * 0.8) ? "success" : "warning"}>{okCount} von {queue.length} richtig in „{topic.title}“.</Status>
-        <Button label="Noch eine Runde" variant="primary" onClick={() => start()} />
+        <div style={txt(t, "heading3", t.text.primary, t.weight.semibold)}>{topicTitle}</div>
+        <span style={txt(t, "subtext", t.text.secondary)}>{pool.length} Wörter · {st.unseen} neu · {st.due} fällig · {st.weak} schwach</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span style={txt(t, "label", t.text.secondary)}>Rundenlänge</span>
+          <Segmented options={[{ value: "10", label: "10" }, { value: "20", label: "20" }, { value: "40", label: "40" }, { value: "all", label: "Alle" }]} value={settings.length} onChange={(v) => patchSet({ length: v })} />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span style={txt(t, "label", t.text.secondary)}>Richtung</span>
+          <Segmented options={[{ value: "en-de" as const, label: "EN → DE" }, { value: "de-en" as const, label: "DE → EN" }, { value: "mix" as const, label: "Gemischt" }]} value={settings.dir} onChange={(v) => patchSet({ dir: v })} />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span style={txt(t, "label", t.text.secondary)}>Antwort</span>
+          <Segmented options={[{ value: "mc" as const, label: "Auswahl" }, { value: "type" as const, label: "Tippen" }]} value={settings.answer} onChange={(v) => patchSet({ answer: v })} />
+        </div>
+        <Toggle label="Hörverstehen (Audio, ohne englischen Text)" value={settings.listen} onChange={(v) => patchSet({ listen: v })} />
+        <Toggle label="Fällige und neue Wörter zuerst (Spaced Repetition)" value={settings.dueFirst} onChange={(v) => patchSet({ dueFirst: v })} />
+        <Toggle label="Nur fällige und schwache Wörter" value={settings.onlyDue} onChange={(v) => patchSet({ onlyDue: v })} />
+        <Toggle label="Falsche Wörter bis zur richtigen Antwort wiederholen" value={settings.repeatWrong} onChange={(v) => patchSet({ repeatWrong: v })} />
+        <Button label={"Runde starten (" + preview + " Wörter)"} variant="primary" onClick={() => start()} />
       </Area>
     );
   }
 
-  const revealed = mode === "mc" ? picked !== null : picked !== null;
+  if (phase === "done" || (done && !cur)) {
+    return <VocabDone firstOk={firstOk} total={originalLen} topicTitle={topicTitle} onAgain={() => start()} onSetup={() => { setPhase("setup"); setDone(false); }} />;
+  }
 
+  const revealed = picked !== null;
   return (
     <Area>
-      <div style={txt(t, "subtext", t.text.secondary)}>Frage {i + 1} von {queue.length} · {okCount} richtig</div>
-      <Segmented options={[{ value: "en-de" as const, label: "EN → DE" }, { value: "de-en" as const, label: "DE → EN" }]} value={dir} onChange={(v) => { setDir(v); start(v, mode); }} />
-      <Segmented options={[{ value: "mc" as const, label: "Auswahl" }, { value: "type" as const, label: "Tippen" }]} value={mode} onChange={(v) => { setMode(v); start(dir, v); }} />
+      <div style={txt(t, "subtext", t.text.secondary)}>
+        {reviewing ? "Nachprüfung" : "Frage"} {i + 1} von {queue.length}
+        {reviewing ? "" : " · " + firstOk + " richtig beim ersten Versuch"}
+        {dir === "en-de" ? " · EN → DE" : " · DE → EN"}
+      </div>
       {card(t, <>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
           <span style={txt(t, "body1", t.text.primary, t.weight.semibold)}>{prompt}</span>
-          {dir === "en-de" && cur ? <Hear id={cur.id} /> : null}
+          {cur ? <Hear id={cur.entry.id} auto={listen} /> : null}
         </div>
-        {dir === "de-en" && cur ? <Hear id={cur.id} /> : null}
+        {listen ? <span style={txt(t, "subtext", t.text.tertiary)}>Englisch anhören, dann antworten.</span> : null}
+        {topicId === MIXED_TOPIC_ID && cur ? <span style={txt(t, "subtext", t.text.tertiary)}>{vocabTopicTitle(cur.entry.topic)}</span> : null}
       </>)}
       {mode === "mc" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -493,7 +618,23 @@ export function VocabQuiz({ topicId }: { topicId: string }) {
           )}
         </>
       )}
-      {revealed ? <Button label={i + 1 >= queue.length ? "Auswertung" : "Weiter"} variant="primary" onClick={goNext} /> : null}
+      {revealed && listen && cur ? (
+        <span style={txt(t, "body2", t.text.secondary)}>Englisch: {cur.entry.en} · {cur.entry.de}</span>
+      ) : null}
+      {revealed ? <Button label={i + 1 < queue.length ? "Weiter" : (settings.repeatWrong && review.length > 0 ? "Nachprüfung" : "Auswertung")} variant="primary" onClick={goNext} /> : null}
+    </Area>
+  );
+}
+
+function VocabDone({ firstOk, total, topicTitle, onAgain, onSetup }: { firstOk: number; total: number; topicTitle: string; onAgain: () => void; onSetup: () => void }) {
+  const t = useGrokTheme();
+  const tone = total && firstOk >= Math.ceil(total * 0.8) ? "success" : "warning";
+  return (
+    <Area>
+      <div style={txt(t, "heading3", t.text.primary, t.weight.semibold)}>Runde beendet</div>
+      <Status tone={tone}>{firstOk} von {total} richtig beim ersten Versuch in „{topicTitle}“.</Status>
+      <Button label="Noch eine Runde" variant="primary" onClick={onAgain} />
+      <Button label="Einstellungen ändern" onClick={onSetup} />
     </Area>
   );
 }
